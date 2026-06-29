@@ -12,6 +12,7 @@
     "dev": "concurrently \"npm run dev -w @portfolio/api\" \"npm run dev -w @portfolio/web\"",
     "dev:api": "npm run dev -w @portfolio/api",
     "dev:web": "npm run dev -w @portfolio/web",
+    "start": "npm run start -w @portfolio/api",
     "doctor": "node scripts/doctor.mjs",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
