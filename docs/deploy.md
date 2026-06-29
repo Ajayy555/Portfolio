@@ -27,7 +27,7 @@ Render will host your Node.js/Express API.
    * **Branch:** `main`
    * **Root Directory:** *(Leave this blank! Do not type anything here)*
    * **Runtime:** `Node`
-   * **Build Command:** `npm install && npm run build --workspace=@portfolio/api`
+   * **Build Command:** `npm install --include=dev && npm run build --workspace=@portfolio/api`
    * **Start Command:** `npm run start --workspace=@portfolio/api`
 5. **Environment Variables:** 
    * Add all your backend variables from your `.env` (like `ELEVENLABS_API_KEY`, `GROQ_API_KEY`, `SUPABASE_URL`, etc).
