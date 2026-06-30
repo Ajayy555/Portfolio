@@ -133,7 +133,7 @@ function Nav() {
           </div>
           <div>
             <p className="font-display text-sm font-semibold uppercase tracking-[0.22em] text-cyan">Ajay</p>
-            <p className="text-[11px] text-white/45">Full-Stack · AI Web App Developer</p>
+            <p className="text-[11px] text-white/45">MERN-Stack · AI Web App Developer</p>
           </div>
         </a>
 
@@ -220,7 +220,7 @@ function Hero({ portfolio, loadError }: { portfolio: PortfolioPayload | null; lo
           </h1>
 
           <p className="mt-4 text-lg font-medium text-cyan/90 sm:text-xl">
-            <TypeWriter text="Full-Stack Developer · AI-Integrated Web Apps" speed={45} />
+            <TypeWriter text="MERN-Stack Developer · AI-Integrated Web Apps" speed={45} />
           </p>
 
           <p className="mt-4 max-w-xl text-base leading-7 text-white/55">
@@ -731,7 +731,7 @@ function Footer() {
             <p className="font-display text-sm font-semibold text-white/80">Ajay</p>
           </div>
           <p className="mt-2 text-xs leading-5 text-white/40">
-            Full-Stack Developer building AI-integrated web applications. Open to new opportunities.
+            MERN-Stack Developer building AI-integrated web applications. Open to new opportunities.
           </p>
         </div>
         <div>

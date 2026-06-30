@@ -125,7 +125,7 @@ function buildResumeAwareReply(message: string) {
   }
 
   if (lower.includes("hire") || lower.includes("why") || lower.includes("fit") || lower.includes("good")) {
-    return `Ajay is a strong full-stack hire: he's shipped a complete multi-portal AI SaaS product (Rexpt) across customer React apps, Next.js admin dashboards, and Node.js APIs — with Telnyx/Retell telephony, Google API integrations, JWT/RBAC, Zustand caching, and Socket.IO realtime features — all in production at DesignersX.`;
+    return `Ajay is a strong MERN-stack hire: he's shipped a complete multi-portal AI SaaS product (Rexpt) across customer React apps, Next.js admin dashboards, and Node.js APIs — with Telnyx/Retell telephony, Google API integrations, JWT/RBAC, Zustand caching, and Socket.IO realtime features — all in production at DesignersX.`;
   }
 
   if (lower.includes("rexpt") || lower.includes("receptionist") || lower.includes("ai saas") || lower.includes("multi-portal") || lower.includes("saas")) {

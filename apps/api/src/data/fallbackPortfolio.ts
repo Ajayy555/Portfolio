@@ -4,7 +4,7 @@ export const fallbackPortfolio: PortfolioPayload = {
   profile: {
     id: "ajay-sood-profile",
     display_name: "Ajay",
-    headline: "Full-Stack Developer building AI-integrated web apps, SaaS platforms, and production-grade React/Node.js systems",
+    headline: "MERN-Stack Developer building AI-integrated web apps, SaaS platforms, and production-grade React/Node.js systems",
     bio: "Chandigarh-based MERN Stack Developer with 1.5+ years shipping production SaaS products. Built the Rexpt AI Receptionist multi-portal SaaS — spanning customer onboarding React apps, Next.js admin dashboards, backend Node.js/Express APIs, Telnyx/Retell telephony, and public widget scripts. Strong in JWT/RBAC, Zustand, Socket.IO, Google APIs, Firebase, MySQL, MongoDB, and PostgreSQL.",
     location: "Chandigarh, India",
     email: "ajaysood294@gmail.com",
@@ -194,7 +194,7 @@ export const fallbackPortfolio: PortfolioPayload = {
       id: "ai-web-app-development",
       slug: "ai-web-app-development",
       title: "AI-Integrated Web App Development",
-      description: "Full-stack React/Node.js web apps with AI service integration — voice agents, call workflows, third-party APIs, and real-time data. From idea to production-deployed product.",
+      description: "MERN-stack React/Node.js web apps with AI service integration — voice agents, call workflows, third-party APIs, and real-time data. From idea to production-deployed product.",
       deliverables: ["React / Next.js frontend", "Node.js / Express API", "AI agent integration", "Third-party API wiring", "Real-time Socket.IO"],
       starting_price: null,
       featured: true
