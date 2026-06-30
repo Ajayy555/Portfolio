@@ -94,12 +94,12 @@ OTHER PROJECTS:
 - Customer Frontend Onboarding App — React.js, multi-step signup, post-purchase wizard, Google Contact sync, Firebase push, payment-linked flows.
 - Admin CRM & Partner Dashboard — Next.js, Material UI, Zustand caching (fixed UI flickering), Sales Kanban, realtime Socket.IO.
 - Society Management SaaS — JWT auth, RBAC, secure multi-role check-in/out logic.
-- Foodeus food delivery app — PostgreSQL/MySQL schema optimization for Madrid-based client.
+- Foodeus food delivery app — MySQL schema optimization for Madrid-based client.
 
 TECH STACK:
 - Frontend: React.js, Next.js, JavaScript ES6+, Material UI, React Router, Zustand, Context API, Recharts, FullCalendar
 - Backend: Node.js, Express.js, REST APIs, Sequelize, Mongoose, JWT, RBAC, Passport/Google OAuth, cron jobs, Socket.IO
-- Databases: MySQL, PostgreSQL, MongoDB
+- Databases: MySQL, MongoDB
 - Integrations: Telnyx, Twilio, Retell, Google Maps/Calendar/OAuth/Contacts, Firebase Cloud Messaging
 - Tools: Git, GitHub, Postman, VS Code
 
@@ -153,7 +153,7 @@ function buildResumeAwareReply(message: string) {
   }
 
   if (lower.includes("skill") || lower.includes("stack") || lower.includes("tech") || lower.includes("know")) {
-    return `Ajay's stack: React.js, Next.js, Node.js, Express.js, REST APIs, MySQL, PostgreSQL, MongoDB, JWT/RBAC, Zustand, Socket.IO, Firebase, Telnyx, Retell, Google APIs, Material UI, Sequelize, Mongoose, Git — all used in production.`;
+    return `Ajay's stack: React.js, Next.js, Node.js, Express.js, REST APIs, MySQL, MongoDB, JWT/RBAC, Zustand, Socket.IO, Firebase, Telnyx, Retell, Google APIs, Material UI, Sequelize, Mongoose, Git — all used in production.`;
   }
 
   if (lower.includes("contact") || lower.includes("email") || lower.includes("reach") || lower.includes("connect") || lower.includes("available") || lower.includes("phone") || lower.includes("number") || lower.includes("whatsapp") || lower.includes("call me") || lower.includes("mobile")) {
