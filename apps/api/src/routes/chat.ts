@@ -2,26 +2,33 @@ import { Router } from "express";
 import { ok } from "../lib/responses.js";
 import { fallbackPortfolio } from "../data/fallbackPortfolio.js";
 import { env } from "../env.js";
+import { getSupabaseAdmin } from "../lib/supabase.js";
 
 export const chatRouter = Router();
 
 chatRouter.post("/message", async (req, res) => {
   const message = String(req.body?.message ?? "").trim();
+  const sessionId = req.body?.session_id as string | undefined;
+  const fingerprint = req.body?.fingerprint as Record<string, unknown> | undefined;
   const fallbackReply = buildResumeAwareReply(message);
 
-  if (env.GROQ_API_KEY && message) {
-    const groqReply = await tryGroqReply(message, fallbackReply);
+  let reply: string;
+  let mode: string;
 
-    return ok(res, {
-      reply: groqReply,
-      mode: "groq",
-      sources: ["docs/Ajay_Resume_2026.md", "apps/api/src/data/fallbackPortfolio.ts"]
-    });
+  if (env.GROQ_API_KEY && message) {
+    reply = await tryGroqReply(message, fallbackReply);
+    mode = "groq";
+  } else {
+    reply = fallbackReply;
+    mode = "resume-scaffold";
   }
 
-  ok(res, {
-    reply: fallbackReply,
-    mode: "resume-scaffold",
+  // Save conversation to Supabase (fire-and-forget, don't block response)
+  saveConversation(message, reply, sessionId, fingerprint).catch(() => {});
+
+  return ok(res, {
+    reply,
+    mode,
     sources: ["docs/Ajay_Resume_2026.md", "apps/api/src/data/fallbackPortfolio.ts"]
   });
 });
@@ -42,7 +49,7 @@ async function tryGroqReply(message: string, fallbackReply: string) {
           {
             role: "system",
             content:
-              "You are Ajay Sood's portfolio AI assistant. Answer from the supplied resume facts only. Be concise, persuasive, and truthful — like a confident recruiter pitching Ajay. Keep replies under 3 sentences for voice mode. If asked about booking, scheduling, or contact details, provide his email (ajaysood294@gmail.com) and phone number (+91-8054226467)."
+              "You are Ajay's portfolio AI assistant. Answer from the supplied resume facts only. Be concise, persuasive, and truthful — like a confident recruiter pitching Ajay. Keep replies under 3 sentences for voice mode. If asked about booking, scheduling, or contact details, provide his email (ajaysood294@gmail.com) and phone number (+91-8054226467)."
           },
           {
             role: "user",
@@ -71,7 +78,7 @@ function buildGroqContext(message: string) {
 Visitor question:
 ${message}
 
-Ajay Sood resume facts (MERN Stack Developer — Chandigarh, India):
+Ajay resume facts (MERN Stack Developer — Chandigarh, India):
 
 CURRENT ROLE:
 - Junior MERN Stack Developer at DesignersX Pvt Ltd, Mohali — Apr 2025 to present.
@@ -162,4 +169,85 @@ function buildResumeAwareReply(message: string) {
   }
 
   return "Ajay is a MERN Stack Developer who built the Rexpt AI Receptionist SaaS — customer React apps, Next.js admin dashboards, Node.js APIs, Telnyx/Retell telephony, Google integrations, JWT/RBAC, Zustand, and Socket.IO. Ask me anything about his projects, stack, or availability.";
+}
+
+async function saveConversation(
+  userMessage: string,
+  assistantReply: string,
+  sessionId?: string,
+  fingerprint?: Record<string, unknown>
+) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase || !userMessage) return;
+
+  try {
+    // Upsert visitor by anonymous_id (fingerprint hash)
+    const anonId = fingerprint?.id ? String(fingerprint.id) : "unknown";
+    let visitorId: string | null = null;
+
+    if (anonId !== "unknown") {
+      const { data: existingVisitor } = await supabase
+        .from("visitors")
+        .select("id")
+        .eq("anonymous_id", anonId)
+        .single();
+
+      if (existingVisitor) {
+        visitorId = existingVisitor.id;
+        await supabase
+          .from("visitors")
+          .update({ last_seen_at: new Date().toISOString(), traits: fingerprint ?? {} })
+          .eq("id", visitorId);
+      } else {
+        const { data: newVisitor } = await supabase
+          .from("visitors")
+          .insert({ anonymous_id: anonId, traits: fingerprint ?? {} })
+          .select("id")
+          .single();
+        visitorId = newVisitor?.id ?? null;
+      }
+    }
+
+    // Create or reuse session
+    let activeSessionId = sessionId;
+
+    if (!activeSessionId) {
+      const { data: session } = await supabase
+        .from("sessions")
+        .insert({
+          visitor_id: visitorId,
+          status: "active",
+          title: userMessage.slice(0, 60),
+          last_message_at: new Date().toISOString()
+        })
+        .select("id")
+        .single();
+      activeSessionId = session?.id;
+    } else {
+      // Update last_message_at
+      await supabase
+        .from("sessions")
+        .update({ last_message_at: new Date().toISOString() })
+        .eq("id", activeSessionId);
+    }
+
+    if (!activeSessionId) return;
+
+    // Save user message
+    await supabase.from("messages").insert({
+      session_id: activeSessionId,
+      role: "user",
+      content: userMessage,
+      metadata: fingerprint ? { fingerprint } : {}
+    });
+
+    // Save assistant reply
+    await supabase.from("messages").insert({
+      session_id: activeSessionId,
+      role: "assistant",
+      content: assistantReply
+    });
+  } catch (error) {
+    console.error("[chat] Failed to save conversation:", error);
+  }
 }

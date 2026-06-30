@@ -2,10 +2,12 @@ import { Router } from "express";
 import type { LeadInput } from "@portfolio/types";
 import { fail, ok } from "../lib/responses.js";
 import { getSupabaseAdmin } from "../lib/supabase.js";
+import { sendLeadNotification } from "../lib/mail.js";
+import { requireAdminAuth } from "../middleware/adminAuth.js";
 
 export const leadsRouter = Router();
 
-leadsRouter.get("/", async (_req, res, next) => {
+leadsRouter.get("/", requireAdminAuth, async (_req, res, next) => {
   try {
     const supabase = getSupabaseAdmin();
 
@@ -15,7 +17,7 @@ leadsRouter.get("/", async (_req, res, next) => {
 
     const { data, error } = await supabase
       .from("leads")
-      .select("id,name,email,company,need_summary,source,status,created_at")
+      .select("id,name,email,phone,company,need_summary,source,status,created_at")
       .order("created_at", { ascending: false })
       .limit(50);
 
@@ -51,6 +53,8 @@ leadsRouter.post("/", async (req, res, next) => {
     const supabase = getSupabaseAdmin();
 
     if (!supabase) {
+      // Still send email even without Supabase
+      sendLeadNotification(cleanInput).catch(() => {});
       return ok(res, {
         id: "local-lead",
         stored: false,
@@ -63,6 +67,9 @@ leadsRouter.post("/", async (req, res, next) => {
     if (error) {
       throw error;
     }
+
+    // Fire-and-forget email notification
+    sendLeadNotification(cleanInput).catch(() => {});
 
     return ok(res, data);
   } catch (error) {

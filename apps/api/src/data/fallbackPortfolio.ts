@@ -3,7 +3,7 @@ import type { PortfolioPayload } from "@portfolio/types";
 export const fallbackPortfolio: PortfolioPayload = {
   profile: {
     id: "ajay-sood-profile",
-    display_name: "Ajay Sood",
+    display_name: "Ajay",
     headline: "Full-Stack Developer building AI-integrated web apps, SaaS platforms, and production-grade React/Node.js systems",
     bio: "Chandigarh-based MERN Stack Developer with 1.5+ years shipping production SaaS products. Built the Rexpt AI Receptionist multi-portal SaaS — spanning customer onboarding React apps, Next.js admin dashboards, backend Node.js/Express APIs, Telnyx/Retell telephony, and public widget scripts. Strong in JWT/RBAC, Zustand, Socket.IO, Google APIs, Firebase, MySQL, MongoDB, and PostgreSQL.",
     location: "Chandigarh, India",

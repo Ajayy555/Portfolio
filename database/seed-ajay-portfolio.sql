@@ -14,7 +14,7 @@ insert into public.profiles (
   phone,
   social_links
 ) values (
-  'Ajay Sood',
+  'Ajay',
   'MERN Stack Developer building CRM dashboards, AI receptionist platforms, and realtime business systems',
   'Chandigarh-based MERN Stack Developer with 1.5+ years of professional product engineering experience at DesignersX. Works across React, Node.js, Express, REST APIs, JWT/RBAC, Socket.IO, Zustand, MongoDB, PostgreSQL, and MySQL, with a strong record of shipping admin dashboards, AI workflow panels, and secure multi-role SaaS features.',
   'Chandigarh, India',
@@ -226,12 +226,12 @@ delete from public.knowledge_chunks
 where source_table in ('resume', 'projects');
 
 delete from public.knowledge_docs
-where title in ('Ajay Sood Resume', 'Portfolio Project Knowledge');
+where title in ('Ajay Resume', 'Portfolio Project Knowledge');
 
 with resume_doc as (
   insert into public.knowledge_docs (title, source_type, mime_type, status, metadata)
   values (
-    'Ajay Sood Resume',
+    'Ajay Resume',
     'seed',
     'text/markdown',
     'ready',
@@ -252,7 +252,7 @@ select
   'resume',
   0,
   'Professional Summary',
-  'Ajay Sood is a MERN Stack Developer from Chandigarh with 1.5+ years of professional experience delivering production-grade web applications. Specialized in Node.js/Express.js backend architecture and React.js/Next.js frontend development. Work includes enterprise CRM dashboards, AI Receptionist platforms, Sales Kanban systems, JWT authentication, RBAC, Socket.IO, Zustand, MongoDB, PostgreSQL, and MySQL.',
+  'Ajay is a MERN Stack Developer from Chandigarh with 1.5+ years of professional experience delivering production-grade web applications. Specialized in Node.js/Express.js backend architecture and React.js/Next.js frontend development. Work includes enterprise CRM dashboards, AI Receptionist platforms, Sales Kanban systems, JWT authentication, RBAC, Socket.IO, Zustand, MongoDB, PostgreSQL, and MySQL.',
   jsonb_build_object('section', 'summary')
 from resume_doc
 union all

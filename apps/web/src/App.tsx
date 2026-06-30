@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -7,24 +7,37 @@ import {
   Database,
   Download,
   ExternalLink,
+  Github,
   Layers3,
   LockKeyhole,
   MapPin,
-  Mic,
-  Network,
-  Server,
-  ShieldCheck,
-  Sparkles,
-  Workflow,
-  Zap,
+  Menu,
   MessageCircle,
   Mail,
-  Phone
+  Mic,
+  Network,
+  Phone,
+  Server,
+  Sparkles,
+  Users,
+  X,
+  Zap,
+  Clock,
+  BarChart3,
+  Eye,
+  MessageSquare,
+  ChevronDown,
+  ChevronUp,
+  Loader2
 } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import type { PortfolioPayload, Project, Skill } from "@portfolio/types";
 import { AssistantWidget } from "./components/AssistantWidget";
 import { createLead, getPortfolio } from "./lib/api";
+import PhoneInput, { isValidPhoneNumber } from "react-phone-number-input";
+import "react-phone-number-input/style.css";
+
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
 const skillIcons: Record<string, typeof Code2> = {
   Frontend: Code2,
@@ -37,6 +50,7 @@ const skillIcons: Record<string, typeof Code2> = {
   Integrations: Zap
 };
 
+/* ─── Root App ─── */
 export function App() {
   const [portfolio, setPortfolio] = useState<PortfolioPayload | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -60,13 +74,13 @@ export function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Admin route — hidden from nav, accessible directly
-  if (route.startsWith("/admin")) return <AdminShell />;
+  if (route.startsWith("/admin")) return <AdminDashboard />;
 
   if (route === "/projects") {
     return (
       <Shell scrollProgress={scrollProgress}>
         <ProjectsIndex portfolio={portfolio} />
+        <Footer />
       </Shell>
     );
   }
@@ -77,6 +91,7 @@ export function App() {
     return (
       <Shell scrollProgress={scrollProgress}>
         <ProjectDetail project={project} portfolio={portfolio} />
+        <Footer />
       </Shell>
     );
   }
@@ -85,10 +100,12 @@ export function App() {
     <Shell scrollProgress={scrollProgress}>
       <Hero portfolio={portfolio} loadError={loadError} />
       <PortfolioSections portfolio={portfolio} />
+      <Footer />
     </Shell>
   );
 }
 
+/* ─── Shell ─── */
 function Shell({ children, scrollProgress }: { children: React.ReactNode; scrollProgress: number }) {
   return (
     <main className="min-h-screen overflow-hidden bg-midnight text-white">
@@ -103,43 +120,80 @@ function Shell({ children, scrollProgress }: { children: React.ReactNode; scroll
   );
 }
 
+/* ─── Nav with Mobile Hamburger ─── */
 function Nav() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   return (
-    <nav className="relative z-10 mx-auto flex max-w-7xl items-center justify-between border-b border-white/10 pb-4">
-      <a className="flex items-center gap-3" href="/">
-        <div className="grid h-9 w-9 place-items-center border border-cyan/35 bg-cyan/10 text-cyan">
-          <Sparkles size={16} />
-        </div>
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan">Ajay Sood</p>
-          <p className="text-[11px] text-white/45">Full-Stack · AI Web App Developer</p>
-        </div>
-      </a>
-      <div className="flex items-center gap-2 sm:gap-4">
-        <a className="hidden text-sm text-white/55 transition hover:text-cyan sm:block" href="/projects">Projects</a>
-        <a className="hidden text-sm text-white/55 transition hover:text-cyan sm:block" href="/#experience">Experience</a>
-        <a className="hidden text-sm text-white/55 transition hover:text-cyan sm:block" href="/#stack">Stack</a>
-        <a
-          className="inline-flex items-center gap-1.5 border border-white/15 px-3 py-1.5 text-xs font-medium text-white/65 transition hover:border-cyan/50 hover:text-cyan"
-          href="/Ajay_Resume_2026.pdf"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Download size={13} />
-          Resume
+    <nav className="relative z-10 mx-auto max-w-7xl border-b border-white/10 pb-4">
+      <div className="flex items-center justify-between">
+        <a className="flex items-center gap-3" href="/">
+          <div className="grid h-9 w-9 place-items-center border border-cyan/35 bg-cyan/10 text-cyan">
+            <Sparkles size={16} />
+          </div>
+          <div>
+            <p className="font-display text-sm font-semibold uppercase tracking-[0.22em] text-cyan">Ajay</p>
+            <p className="text-[11px] text-white/45">Full-Stack · AI Web App Developer</p>
+          </div>
         </a>
-        <a
-          className="inline-flex items-center gap-1.5 border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-400 transition hover:bg-emerald-400/20"
-          href={`mailto:ajaysood294@gmail.com`}
-        >
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-          Available
-        </a>
+
+        {/* Desktop nav */}
+        <div className="hidden items-center gap-4 sm:flex">
+          <a className="text-sm text-white/55 transition hover:text-cyan" href="/projects">Projects</a>
+          <a className="text-sm text-white/55 transition hover:text-cyan" href="/#experience">Experience</a>
+          <a className="text-sm text-white/55 transition hover:text-cyan" href="/#stack">Stack</a>
+          <a
+            className="inline-flex items-center gap-1.5 border border-white/15 px-3 py-1.5 text-xs font-medium text-white/65 transition hover:border-cyan/50 hover:text-cyan"
+            href="/Ajay_Resume_2026.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Download size={13} />
+            Resume
+          </a>
+          <a
+            className="inline-flex items-center gap-1.5 border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-400 transition hover:bg-emerald-400/20"
+            href="mailto:ajaysood294@gmail.com"
+          >
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+            Available
+          </a>
+        </div>
+
+        {/* Mobile hamburger */}
+        <button className="grid h-9 w-9 place-items-center border border-white/15 text-white/60 transition hover:text-cyan sm:hidden" onClick={() => setMobileOpen(!mobileOpen)}>
+          {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
       </div>
+
+      {/* Mobile menu */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden sm:hidden"
+          >
+            <div className="flex flex-col gap-3 pt-4">
+              <a className="text-sm text-white/55 transition hover:text-cyan" href="/projects" onClick={() => setMobileOpen(false)}>Projects</a>
+              <a className="text-sm text-white/55 transition hover:text-cyan" href="/#experience" onClick={() => setMobileOpen(false)}>Experience</a>
+              <a className="text-sm text-white/55 transition hover:text-cyan" href="/#stack" onClick={() => setMobileOpen(false)}>Stack</a>
+              <a className="inline-flex items-center gap-1.5 text-sm text-white/55 transition hover:text-cyan" href="/Ajay_Resume_2026.pdf" target="_blank" rel="noopener noreferrer">
+                <Download size={13} /> Resume PDF
+              </a>
+              <a className="inline-flex items-center gap-1.5 text-sm text-emerald-400" href="mailto:ajaysood294@gmail.com">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> Available for hire
+              </a>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </nav>
   );
 }
 
+/* ─── Hero Section ─── */
 function Hero({ portfolio, loadError }: { portfolio: PortfolioPayload | null; loadError: string | null }) {
   const profile = portfolio?.profile;
   const featuredProjects = portfolio?.projects.filter((p) => p.featured).slice(0, 3) ?? [];
@@ -149,7 +203,6 @@ function Hero({ portfolio, loadError }: { portfolio: PortfolioPayload | null; lo
       <div className="grid items-center gap-16 lg:grid-cols-[1fr_380px]">
         {/* Left — text content */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65 }}>
-          {/* Location badge */}
           <div className="mb-5 flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs text-white/40">
               <MapPin size={12} />
@@ -162,12 +215,12 @@ function Hero({ portfolio, loadError }: { portfolio: PortfolioPayload | null; lo
             </span>
           </div>
 
-          <h1 className="text-5xl font-semibold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
-            {profile?.display_name ?? "Ajay Sood"}
+          <h1 className="hero-gradient-text font-display text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+            {profile?.display_name ?? "Ajay"}
           </h1>
 
           <p className="mt-4 text-lg font-medium text-cyan/90 sm:text-xl">
-            Full-Stack Developer · AI-Integrated Web Apps
+            <TypeWriter text="Full-Stack Developer · AI-Integrated Web Apps" speed={45} />
           </p>
 
           <p className="mt-4 max-w-xl text-base leading-7 text-white/55">
@@ -176,17 +229,16 @@ function Hero({ portfolio, loadError }: { portfolio: PortfolioPayload | null; lo
 
           {loadError ? <p className="mt-3 text-sm text-ember">{loadError}</p> : null}
 
-          {/* CTA buttons */}
           <div className="mt-8 flex flex-wrap gap-3">
             <a
-              className="inline-flex items-center gap-2 bg-cyan px-5 py-2.5 text-sm font-semibold text-midnight transition hover:bg-white"
+              className="group inline-flex items-center gap-2 bg-cyan px-5 py-2.5 text-sm font-semibold text-midnight transition hover:bg-white hover:shadow-[0_0_30px_rgba(77,233,255,0.3)]"
               href="/projects"
             >
               <BriefcaseBusiness size={16} />
               View Projects
             </a>
             <a
-              className="inline-flex items-center gap-2 border border-white/15 px-5 py-2.5 text-sm font-semibold text-white/75 transition hover:border-cyan/45 hover:text-cyan"
+              className="inline-flex items-center gap-2 border border-emerald-400/30 bg-emerald-400/10 px-5 py-2.5 text-sm font-semibold text-emerald-400 transition hover:bg-emerald-400/20"
               href="https://wa.me/918054226467"
               target="_blank"
               rel="noopener noreferrer"
@@ -208,12 +260,11 @@ function Hero({ portfolio, loadError }: { portfolio: PortfolioPayload | null; lo
 
         {/* Right — profile photo + stats */}
         <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15, duration: 0.65 }} className="flex flex-col gap-4">
-          {/* Profile photo */}
           <div className="relative mx-auto w-56 lg:mx-0">
             <div className="profile-photo-ring">
               <img
                 src="/profile.png"
-                alt="Ajay Sood — Full-Stack Developer"
+                alt="Ajay — MERN-Stack Developer"
                 className="h-full w-full object-cover"
                 onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
               />
@@ -223,22 +274,27 @@ function Hero({ portfolio, loadError }: { portfolio: PortfolioPayload | null; lo
             </div>
           </div>
 
-          {/* Compact stat pills */}
           <div className="grid grid-cols-2 gap-2 pt-2">
             {[
               { v: "Rexpt", l: "AI SaaS Platform" },
               { v: "5+", l: "API Integrations" },
               { v: "RBAC", l: "Multi-role Auth" },
               { v: "3", l: "Live Portals Shipped" }
-            ].map(stat => (
-              <motion.div key={stat.l} whileHover={{ y: -2 }} className="border border-white/8 bg-white/[0.03] p-3 text-center">
-                <p className="text-lg font-semibold text-cyan">{stat.v}</p>
+            ].map((stat, i) => (
+              <motion.div
+                key={stat.l}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 + i * 0.08 }}
+                whileHover={{ y: -3, borderColor: "rgba(77,233,255,0.3)" }}
+                className="border border-white/8 bg-white/[0.03] p-3 text-center transition-colors"
+              >
+                <p className="font-display text-lg font-semibold text-cyan">{stat.v}</p>
                 <p className="mt-0.5 text-[10px] text-white/42">{stat.l}</p>
               </motion.div>
             ))}
           </div>
 
-          {/* Featured projects preview */}
           {featuredProjects.length > 0 && (
             <div className="space-y-1.5">
               {featuredProjects.slice(0, 2).map((p) => (
@@ -255,9 +311,47 @@ function Hero({ portfolio, loadError }: { portfolio: PortfolioPayload | null; lo
   );
 }
 
+/* ─── Typewriter Effect ─── */
+function TypeWriter({ text, speed = 50 }: { text: string; speed?: number }) {
+  const [displayed, setDisplayed] = useState("");
+  useEffect(() => {
+    let i = 0;
+    const timer = setInterval(() => {
+      setDisplayed(text.slice(0, i + 1));
+      i++;
+      if (i >= text.length) clearInterval(timer);
+    }, speed);
+    return () => clearInterval(timer);
+  }, [text, speed]);
+  return <>{displayed}<span className="animate-pulse text-cyan">|</span></>;
+}
+
+/* ─── Skeleton Loader ─── */
+function Skeleton({ className = "" }: { className?: string }) {
+  return <div className={`animate-pulse rounded bg-white/8 ${className}`} />;
+}
+
+function ProjectSkeleton() {
+  return (
+    <div className="space-y-6 py-12">
+      <Skeleton className="h-4 w-24" />
+      <Skeleton className="h-12 w-3/4" />
+      <Skeleton className="h-5 w-full max-w-2xl" />
+      <Skeleton className="h-5 w-5/6 max-w-2xl" />
+      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
+      </div>
+      <Skeleton className="mt-8 h-40" />
+    </div>
+  );
+}
+
+/* ─── Portfolio Sections ─── */
 function PortfolioSections({ portfolio }: { portfolio: PortfolioPayload | null }) {
   return (
-    <div className="relative z-10 mx-auto max-w-7xl space-y-20 pb-28">
+    <div className="relative z-10 mx-auto max-w-7xl space-y-24 pb-28">
       <Projects projects={portfolio?.projects ?? []} />
       <Experience experiences={portfolio?.experiences ?? []} />
       <Skills skills={portfolio?.skills ?? []} />
@@ -269,14 +363,20 @@ function PortfolioSections({ portfolio }: { portfolio: PortfolioPayload | null }
 
 function SectionHeading({ kicker, title, copy }: { kicker: string; title: string; copy?: string }) {
   return (
-    <div className="mb-8">
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      className="mb-10"
+    >
       <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan">{kicker}</p>
-      <h2 className="mt-2 max-w-3xl text-3xl font-semibold text-white sm:text-4xl">{title}</h2>
+      <h2 className="mt-2 max-w-3xl font-display text-3xl font-semibold text-white sm:text-4xl">{title}</h2>
       {copy ? <p className="mt-3 max-w-2xl text-sm leading-6 text-white/48">{copy}</p> : null}
-    </div>
+    </motion.div>
   );
 }
 
+/* ─── Projects Section ─── */
 function Projects({ projects }: { projects: Project[] }) {
   return (
     <section id="work">
@@ -286,7 +386,7 @@ function Projects({ projects }: { projects: Project[] }) {
           <ProjectBand key={project.id} project={project} index={index} />
         ))}
       </div>
-      <a className="mt-5 inline-flex items-center gap-2 border border-white/12 px-4 py-2.5 text-xs font-semibold text-white/60 transition hover:border-cyan/40 hover:text-cyan" href="/projects">
+      <a className="mt-6 inline-flex items-center gap-2 border border-white/12 px-4 py-2.5 text-xs font-semibold text-white/60 transition hover:border-cyan/40 hover:text-cyan" href="/projects">
         All projects
         <ArrowUpRight size={14} />
       </a>
@@ -302,7 +402,7 @@ function ProjectBand({ project, index }: { project: Project; index: number }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ delay: index * 0.06 }}
-      className="group grid gap-4 border border-white/8 bg-white/[0.025] p-5 transition hover:border-cyan/35 lg:grid-cols-[1fr_220px]"
+      className="project-card group grid gap-4 border border-white/8 bg-white/[0.025] p-5 transition-all hover:border-cyan/35 lg:grid-cols-[1fr_220px]"
     >
       <div>
         <div className="mb-2 flex items-center gap-2">
@@ -315,13 +415,13 @@ function ProjectBand({ project, index }: { project: Project; index: number }) {
         {(project.problem || project.impact) && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {project.problem && (
-              <div className="border-l border-cyan/25 pl-3">
+              <div className="border-l-2 border-cyan/25 pl-3">
                 <p className="text-[10px] uppercase tracking-wider text-white/30">Problem</p>
                 <p className="mt-1 text-xs leading-5 text-white/52">{project.problem}</p>
               </div>
             )}
             {project.impact && (
-              <div className="border-l border-violet/25 pl-3">
+              <div className="border-l-2 border-violet/25 pl-3">
                 <p className="text-[10px] uppercase tracking-wider text-white/30">Impact</p>
                 <p className="mt-1 text-xs leading-5 text-white/52">{project.impact}</p>
               </div>
@@ -349,11 +449,12 @@ function ProjectBand({ project, index }: { project: Project; index: number }) {
   );
 }
 
+/* ─── Experience ─── */
 function Experience({ experiences }: { experiences: PortfolioPayload["experiences"] }) {
   return (
     <section id="experience">
       <SectionHeading kicker="Experience" title="Where I've built production systems" />
-      <div className="relative space-y-3 before:absolute before:left-3 before:top-2 before:h-[calc(100%-16px)] before:w-px before:bg-white/8">
+      <div className="relative space-y-4 before:absolute before:left-3 before:top-2 before:h-[calc(100%-16px)] before:w-px before:bg-gradient-to-b before:from-cyan/30 before:via-violet/20 before:to-transparent">
         {experiences.map((exp, index) => (
           <motion.article
             key={exp.id}
@@ -368,7 +469,7 @@ function Experience({ experiences }: { experiences: PortfolioPayload["experience
               {exp.start_date?.slice(0, 7)} –{" "}
               {exp.is_current ? <span className="text-emerald-400">Present</span> : exp.end_date?.slice(0, 7)}
             </p>
-            <div className="border border-white/8 bg-white/[0.025] p-4">
+            <div className="border border-white/8 bg-white/[0.025] p-4 transition hover:border-white/15">
               <p className="text-xs text-cyan/80">{exp.company}</p>
               <h3 className="mt-1 text-lg font-semibold">{exp.role}</h3>
               <p className="mt-2 text-sm leading-6 text-white/55">{exp.summary}</p>
@@ -387,6 +488,7 @@ function Experience({ experiences }: { experiences: PortfolioPayload["experience
   );
 }
 
+/* ─── Skills — Clean Tag Layout ─── */
 function Skills({ skills }: { skills: Skill[] }) {
   const grouped = useMemo(
     () =>
@@ -434,14 +536,22 @@ function Skills({ skills }: { skills: Skill[] }) {
   );
 }
 
+/* ─── Services ─── */
 function Services({ services }: { services: PortfolioPayload["services"] }) {
   return (
     <section>
       <SectionHeading kicker="Services" title="What I can build for your team" />
       <div className="grid gap-3 sm:grid-cols-2">
-        {services.filter(s => s.featured).map((service) => (
-          <article key={service.id} className="border border-white/8 bg-white/[0.025] p-5 transition hover:border-cyan/30">
-            <h3 className="text-base font-semibold">{service.title}</h3>
+        {services.filter(s => s.featured).map((service, i) => (
+          <motion.article
+            key={service.id}
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: i * 0.06 }}
+            className="border border-white/8 bg-white/[0.025] p-5 transition hover:border-cyan/30"
+          >
+            <h3 className="font-display text-base font-semibold">{service.title}</h3>
             <p className="mt-2 text-sm leading-6 text-white/52">{service.description}</p>
             <div className="mt-4 flex flex-wrap gap-1.5">
               {service.deliverables.map((item) => (
@@ -450,24 +560,43 @@ function Services({ services }: { services: PortfolioPayload["services"] }) {
                 </span>
               ))}
             </div>
-          </article>
+          </motion.article>
         ))}
       </div>
     </section>
   );
 }
 
+/* ─── Contact Section with Phone Input ─── */
 function ContactSection({ email }: { email: string }) {
   const [form, setForm] = useState({ name: "", email: "", company: "", need_summary: "" });
+  const [phone, setPhone] = useState<string | undefined>("");
+  const [phoneError, setPhoneError] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    setPhoneError("");
+
+    // Validate phone if provided
+    if (phone && !isValidPhoneNumber(phone)) {
+      setPhoneError("Please enter a valid phone number.");
+      return;
+    }
+
     setStatus("sending");
     try {
-      await createLead({ name: form.name, email: form.email, company: form.company, need_summary: form.need_summary, source: "portfolio_contact" });
+      await createLead({
+        name: form.name,
+        email: form.email,
+        phone: phone ?? undefined,
+        company: form.company,
+        need_summary: form.need_summary,
+        source: "portfolio_contact"
+      });
       setStatus("success");
       setForm({ name: "", email: "", company: "", need_summary: "" });
+      setPhone("");
     } catch {
       setStatus("error");
     }
@@ -476,119 +605,163 @@ function ContactSection({ email }: { email: string }) {
   return (
     <section id="contact">
       <SectionHeading kicker="Contact" title="Let's work together" copy="Available for full-time roles, contracts, and freelance projects." />
-      <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
-        {/* Direct contact options */}
-        <div className="space-y-4">
-          <div className="flex flex-col gap-3">
+      <div className="grid gap-8 lg:grid-cols-2">
+        {/* Direct Channels Card */}
+        <div className="flex flex-col justify-between border border-white/8 bg-white/[0.015] p-6 lg:p-8 backdrop-blur-md relative overflow-hidden">
+          <div className="quantum-grid opacity-25" />
+          <div className="relative z-10">
+            <h3 className="font-display text-lg font-semibold text-white mb-2 flex items-center gap-2">
+              <Sparkles size={16} className="text-cyan animate-pulse" />
+              Direct Channels
+            </h3>
+            <p className="text-xs text-white/40 mb-6">
+              Reach out directly. Responses are usually within a few hours.
+            </p>
+            
+            <div className="space-y-3">
+              {[
+                { href: `mailto:${email}`, icon: Mail, label: "Email", value: email, color: "text-cyan" },
+                { href: "https://wa.me/918054226467", icon: MessageCircle, label: "WhatsApp", value: "+91-8054226467", color: "text-emerald-400" },
+                { href: "tel:+916239043696", icon: Phone, label: "Phone", value: "+91-6239043696", color: "text-cyan" },
+                { href: "https://linkedin.com/in/ajay-sood-7b4637308", icon: ExternalLink, label: "LinkedIn", value: "ajay-sood", color: "text-cyan" }
+              ].map(({ href, icon: Icon, label, value, color }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target={href.startsWith("http") ? "_blank" : undefined}
+                  rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+                  className="group flex items-center gap-4 py-3 px-4 border border-white/5 bg-white/[0.01] hover:bg-white/[0.04] hover:border-cyan/20 transition-all"
+                >
+                  <div className={`grid h-8 w-8 place-items-center bg-white/[0.03] group-hover:bg-white/[0.08] ${color} transition-colors`}>
+                    <Icon size={15} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-white/30 uppercase tracking-wider">{label}</p>
+                    <p className="text-sm font-medium text-white/80 mt-0.5">{value}</p>
+                  </div>
+                  <ArrowUpRight size={14} className="ml-auto text-white/20 group-hover:text-cyan transition-colors" />
+                </a>
+              ))}
+            </div>
+          </div>
+          
+          <div className="mt-8 relative z-10">
             <a
-              href={`mailto:${email}`}
-              className="group flex items-center gap-4 border border-white/8 bg-white/[0.025] p-4 transition hover:border-cyan/35"
-            >
-              <div className="grid h-10 w-10 flex-shrink-0 place-items-center border border-white/10 bg-white/[0.04] text-cyan">
-                <Mail size={18} />
-              </div>
-              <div>
-                <p className="text-xs text-white/40">Email</p>
-                <p className="text-sm font-medium text-white/80 transition group-hover:text-cyan">{email}</p>
-              </div>
-              <ArrowUpRight size={16} className="ml-auto text-white/20 transition group-hover:text-cyan" />
-            </a>
-            <a
-              href="https://wa.me/918054226467"
+              href="/Ajay_Resume_2026.pdf"
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-4 border border-emerald-400/15 bg-emerald-400/[0.04] p-4 transition hover:border-emerald-400/40 hover:bg-emerald-400/[0.08]"
+              className="flex w-full items-center justify-center gap-2 border border-cyan/20 hover:border-cyan/50 bg-cyan/5 hover:bg-cyan/15 px-4 py-3 text-sm font-semibold text-cyan transition-all"
             >
-              <div className="grid h-10 w-10 flex-shrink-0 place-items-center border border-emerald-400/20 bg-emerald-400/10 text-emerald-400">
-                <MessageCircle size={18} />
-              </div>
-              <div>
-                <p className="text-xs text-white/40">WhatsApp</p>
-                <p className="text-sm font-medium text-white/80 transition group-hover:text-emerald-400">+91-8054226467</p>
-              </div>
-              <ArrowUpRight size={16} className="ml-auto text-white/20 transition group-hover:text-emerald-400" />
-            </a>
-            <a
-              href="tel:+916239043696"
-              className="group flex items-center gap-4 border border-white/8 bg-white/[0.025] p-4 transition hover:border-cyan/35"
-            >
-              <div className="grid h-10 w-10 flex-shrink-0 place-items-center border border-white/10 bg-white/[0.04] text-cyan">
-                <Phone size={18} />
-              </div>
-              <div>
-                <p className="text-xs text-white/40">Phone</p>
-                <p className="text-sm font-medium text-white/80 transition group-hover:text-cyan">+91-6239043696</p>
-              </div>
-              <ArrowUpRight size={16} className="ml-auto text-white/20 transition group-hover:text-cyan" />
-            </a>
-            <a
-              href="https://linkedin.com/in/ajay-sood-7b4637308"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-center gap-4 border border-white/8 bg-white/[0.025] p-4 transition hover:border-cyan/35"
-            >
-              <div className="grid h-10 w-10 flex-shrink-0 place-items-center border border-white/10 bg-white/[0.04] text-cyan">
-                <ExternalLink size={18} />
-              </div>
-              <div>
-                <p className="text-xs text-white/40">LinkedIn</p>
-                <p className="text-sm font-medium text-white/80 transition group-hover:text-cyan">linkedin.com/in/ajay-sood-7b4637308</p>
-              </div>
-              <ArrowUpRight size={16} className="ml-auto text-white/20 transition group-hover:text-cyan" />
+              <Download size={15} />
+              Download Resume PDF
             </a>
           </div>
-          <a
-            href="/Ajay_Resume_2026.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 border border-cyan/25 px-4 py-2.5 text-sm font-semibold text-cyan transition hover:bg-cyan hover:text-midnight"
-          >
-            <Download size={16} />
-            Download Resume PDF
-          </a>
         </div>
 
-        {/* Lead form */}
-        <form className="space-y-3" onSubmit={submit}>
-          <p className="mb-4 text-sm font-medium text-white/60">Or drop a quick message:</p>
-          <input
-            className="w-full border border-white/8 bg-midnight/60 px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-cyan/45"
-            placeholder="Your name"
-            value={form.name}
-            onChange={(e) => setForm(c => ({ ...c, name: e.target.value }))}
-          />
-          <input
-            className="w-full border border-white/8 bg-midnight/60 px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-cyan/45"
-            placeholder="Email address"
-            type="email"
-            required
-            value={form.email}
-            onChange={(e) => setForm(c => ({ ...c, email: e.target.value }))}
-          />
-          <input
-            className="w-full border border-white/8 bg-midnight/60 px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-cyan/45"
-            placeholder="Company / role (optional)"
-            value={form.company}
-            onChange={(e) => setForm(c => ({ ...c, company: e.target.value }))}
-          />
-          <textarea
-            className="min-h-24 w-full resize-none border border-white/8 bg-midnight/60 px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-cyan/45"
-            placeholder="What do you need?"
-            value={form.need_summary}
-            onChange={(e) => setForm(c => ({ ...c, need_summary: e.target.value }))}
-          />
-          <button className="w-full bg-cyan px-5 py-3 text-sm font-semibold text-midnight transition hover:bg-white" disabled={status === "sending"} type="submit">
-            {status === "sending" ? "Sending..." : "Send message"}
+        {/* Lead form with phone */}
+        <form className="space-y-3 flex flex-col justify-between border border-white/8 bg-white/[0.015] p-6 lg:p-8" onSubmit={submit}>
+          <div>
+            <p className="mb-4 font-display text-sm font-medium text-white/60">Drop a message:</p>
+            <div className="space-y-3">
+              <input
+                className="w-full border border-white/8 bg-midnight/60 px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-cyan/45"
+                placeholder="Your name *"
+                required
+                value={form.name}
+                onChange={(e) => setForm(c => ({ ...c, name: e.target.value }))}
+              />
+              <input
+                className="w-full border border-white/8 bg-midnight/60 px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-cyan/45"
+                placeholder="Email address *"
+                type="email"
+                required
+                value={form.email}
+                onChange={(e) => setForm(c => ({ ...c, email: e.target.value }))}
+              />
+              <div className="w-full">
+                <PhoneInput
+                  international
+                  defaultCountry="IN"
+                  value={phone}
+                  onChange={setPhone}
+                  className="phone-input-custom w-full"
+                  placeholder="Phone number (optional)"
+                />
+                {phoneError && <p className="mt-1 text-xs text-ember">{phoneError}</p>}
+              </div>
+              <input
+                className="w-full border border-white/8 bg-midnight/60 px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-cyan/45"
+                placeholder="Company / role (optional)"
+                value={form.company}
+                onChange={(e) => setForm(c => ({ ...c, company: e.target.value }))}
+              />
+              <textarea
+                className="min-h-28 w-full resize-none border border-white/8 bg-midnight/60 px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-cyan/45"
+                placeholder="What do you need? *"
+                required
+                value={form.need_summary}
+                onChange={(e) => setForm(c => ({ ...c, need_summary: e.target.value }))}
+              />
+            </div>
+          </div>
+          
+          <button
+            className="flex w-full items-center justify-center gap-2 bg-cyan px-5 py-3.5 text-sm font-semibold text-midnight transition hover:bg-white disabled:opacity-50 mt-4"
+            disabled={status === "sending"}
+            type="submit"
+          >
+            {status === "sending" ? <><Loader2 size={16} className="animate-spin" /> Sending...</> : "Send message"}
           </button>
-          {status === "success" && <p className="text-xs text-cyan">Message sent! Ajay will reply shortly.</p>}
-          {status === "error" && <p className="text-xs text-ember">Could not send. Email directly instead.</p>}
+          {status === "success" && <p className="text-xs text-cyan mt-2">✓ Message sent! Ajay will reply shortly.</p>}
+          {status === "error" && <p className="text-xs text-ember mt-2">Could not send. Email directly instead.</p>}
         </form>
       </div>
     </section>
   );
 }
 
-/* ─── Projects Index ─── */
+/* ─── Footer ─── */
+function Footer() {
+  return (
+    <footer className="relative z-10 mx-auto max-w-7xl border-t border-white/8 py-10">
+      <div className="grid gap-8 sm:grid-cols-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Sparkles size={14} className="text-cyan" />
+            <p className="font-display text-sm font-semibold text-white/80">Ajay</p>
+          </div>
+          <p className="mt-2 text-xs leading-5 text-white/40">
+            Full-Stack Developer building AI-integrated web applications. Open to new opportunities.
+          </p>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/30">Quick Links</p>
+          <div className="mt-3 flex flex-col gap-2">
+            <a href="/projects" className="text-xs text-white/50 transition hover:text-cyan">Projects</a>
+            <a href="/#experience" className="text-xs text-white/50 transition hover:text-cyan">Experience</a>
+            <a href="/#stack" className="text-xs text-white/50 transition hover:text-cyan">Tech Stack</a>
+            <a href="/#contact" className="text-xs text-white/50 transition hover:text-cyan">Contact</a>
+          </div>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/30">Connect</p>
+          <div className="mt-3 flex flex-col gap-2">
+            <a href="mailto:ajaysood294@gmail.com" className="text-xs text-white/50 transition hover:text-cyan">ajaysood294@gmail.com</a>
+            <a href="https://wa.me/918054226467" className="text-xs text-white/50 transition hover:text-cyan">WhatsApp</a>
+            <a href="https://linkedin.com/in/ajay-sood-7b4637308" target="_blank" rel="noopener noreferrer" className="text-xs text-white/50 transition hover:text-cyan">LinkedIn</a>
+            <a href="https://github.com/Ajayy555" target="_blank" rel="noopener noreferrer" className="text-xs text-white/50 transition hover:text-cyan">GitHub</a>
+          </div>
+        </div>
+      </div>
+      <div className="mt-8 flex items-center justify-between border-t border-white/5 pt-6">
+        <p className="text-[11px] text-white/25">© {new Date().getFullYear()} Ajay. All rights reserved.</p>
+        <p className="text-[11px] text-white/25">Built with React, Node.js & AI ✨</p>
+      </div>
+    </footer>
+  );
+}
+
+/* ─── Projects Index Page ─── */
 function ProjectsIndex({ portfolio }: { portfolio: PortfolioPayload | null }) {
   return (
     <div className="relative z-10 mx-auto max-w-7xl py-12">
@@ -597,53 +770,75 @@ function ProjectsIndex({ portfolio }: { portfolio: PortfolioPayload | null }) {
         Back home
       </a>
       <SectionHeading kicker="Projects" title="All production case studies" copy="Built from resume — problem, solution, role, stack, and impact." />
-      <div className="space-y-4">
-        {(portfolio?.projects ?? []).map((project, index) => (
-          <ProjectBand key={project.id} project={project} index={index} />
-        ))}
-      </div>
+      {!portfolio ? (
+        <div className="space-y-4">
+          {[0, 1, 2].map(i => <Skeleton key={i} className="h-32" />)}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {portfolio.projects.map((project, index) => (
+            <ProjectBand key={project.id} project={project} index={index} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-/* ─── Project Detail ─── */
+/* ─── Project Detail Page with Skeleton Loading ─── */
 function ProjectDetail({ project, portfolio }: { project: Project | null; portfolio: PortfolioPayload | null }) {
+  // Show skeleton while portfolio is loading
+  if (!portfolio) {
+    return (
+      <div className="relative z-10 mx-auto max-w-7xl py-12">
+        <a href="/projects" className="mb-8 inline-flex items-center gap-2 text-xs text-white/45 transition hover:text-cyan">
+          <ArrowLeft size={14} /> Back to projects
+        </a>
+        <ProjectSkeleton />
+      </div>
+    );
+  }
+
+  // Portfolio loaded but project not found
   if (!project) {
     return (
       <div className="relative z-10 mx-auto max-w-4xl py-20">
         <a href="/projects" className="inline-flex items-center gap-2 text-xs text-white/45 transition hover:text-cyan">
           <ArrowLeft size={14} /> Back to projects
         </a>
-        <h1 className="mt-8 text-4xl font-semibold">Project not found</h1>
-        <p className="mt-4 text-sm text-white/45">{portfolio ? "This project slug was not found." : "Loading portfolio..."}</p>
+        <h1 className="mt-8 font-display text-4xl font-semibold">Project not found</h1>
+        <p className="mt-4 text-sm text-white/45">This project slug was not found in the portfolio.</p>
+        <a href="/projects" className="mt-6 inline-flex items-center gap-2 bg-cyan px-4 py-2 text-sm font-semibold text-midnight transition hover:bg-white">
+          View all projects
+        </a>
       </div>
     );
   }
 
-  const related = portfolio?.projects.filter((item) => item.id !== project.id).slice(0, 3) ?? [];
+  const related = portfolio.projects.filter((item) => item.id !== project.id).slice(0, 3);
 
   return (
     <div className="relative z-10 mx-auto max-w-7xl py-12">
       <a href="/projects" className="mb-8 inline-flex items-center gap-2 text-xs text-white/45 transition hover:text-cyan">
         <ArrowLeft size={14} /> Back to projects
       </a>
-      <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="grid gap-8 lg:grid-cols-[1fr_280px]">
         <article>
           <p className="text-xs uppercase tracking-widest text-cyan/80">Case study</p>
-          <h1 className="mt-3 text-4xl font-semibold sm:text-5xl">{project.title}</h1>
+          <h1 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">{project.title}</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-white/58">{project.summary}</p>
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             {[["Problem", project.problem], ["Solution", project.solution], ["Impact", project.impact]].map(([label, val]) =>
               val ? (
-                <div key={label} className="border border-white/8 bg-white/[0.03] p-4">
+                <motion.div key={label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="border border-white/8 bg-white/[0.03] p-4">
                   <p className="text-[10px] uppercase tracking-wider text-cyan/70">{label}</p>
                   <p className="mt-2 text-xs leading-5 text-white/55">{val}</p>
-                </div>
+                </motion.div>
               ) : null
             )}
           </div>
           <section className="mt-8 border border-white/8 bg-white/[0.025] p-5">
-            <h2 className="text-lg font-semibold">Engineering narrative</h2>
+            <h2 className="font-display text-lg font-semibold">Engineering narrative</h2>
             <p className="mt-3 text-sm leading-7 text-white/55">
               Ajay's work focused on production delivery: AI-integrated web apps, clean admin workflows, reliable REST API boundaries,
               role-aware behavior, data consistency, and responsive React interfaces — connecting third-party AI services, telephony APIs,
@@ -674,55 +869,454 @@ function ProjectDetail({ project, portfolio }: { project: Project | null; portfo
             </div>
           )}
         </aside>
+      </motion.div>
+    </div>
+  );
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   ADMIN DASHBOARD
+   ═══════════════════════════════════════════════════════════════ */
+
+type AdminTab = "dashboard" | "leads" | "conversations";
+
+interface Lead {
+  id: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  company?: string;
+  need_summary?: string;
+  source?: string;
+  status?: string;
+  created_at?: string;
+}
+
+interface Session {
+  id: string;
+  visitor_id?: string;
+  status?: string;
+  title?: string;
+  started_at?: string;
+  last_message_at?: string;
+}
+
+interface Message {
+  id: string;
+  session_id: string;
+  role: string;
+  content: string;
+  metadata?: Record<string, unknown>;
+  created_at?: string;
+}
+
+interface Visitor {
+  id: string;
+  anonymous_id: string;
+  first_seen_at?: string;
+  last_seen_at?: string;
+  traits?: Record<string, unknown>;
+}
+
+function AdminDashboard() {
+  const [tab, setTab] = useState<AdminTab>("dashboard");
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [visitors, setVisitors] = useState<Visitor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [password, setPassword] = useState(sessionStorage.getItem("adminPass") || "");
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    if (!password) {
+      setLoading(false);
+      return;
+    }
+
+    const headers = { "x-admin-password": password };
+
+    setLoading(true);
+    Promise.all([
+      fetch(`${API_URL}/api/leads`, { headers }).then(r => {
+        if (r.status === 401) throw new Error("unauthorized");
+        return r.json();
+      }).then(d => setLeads(d.data ?? [])),
+      fetch(`${API_URL}/api/admin/sessions`, { headers }).then(r => {
+        if (r.status === 401) throw new Error("unauthorized");
+        return r.json();
+      }).then(d => setSessions(d.data ?? [])),
+      fetch(`${API_URL}/api/admin/visitors`, { headers }).then(r => {
+        if (r.status === 401) throw new Error("unauthorized");
+        return r.json();
+      }).then(d => setVisitors(d.data ?? []))
+    ])
+      .then(() => {
+        setIsAuthenticated(true);
+        sessionStorage.setItem("adminPass", password);
+      })
+      .catch((err) => {
+        if (err.message === "unauthorized") {
+          setIsAuthenticated(false);
+          setAuthError("Incorrect password");
+          sessionStorage.removeItem("adminPass");
+        }
+      })
+      .finally(() => setLoading(false));
+  }, [password]);
+
+  if (!isAuthenticated && !loading) {
+    return (
+      <main className="min-h-screen bg-midnight text-white flex flex-col items-center justify-center p-6">
+        <div className="quantum-grid opacity-20" />
+        <div className="relative z-10 w-full max-w-sm border border-white/8 bg-white/[0.015] p-8 backdrop-blur-md rounded-lg text-center">
+          <div className="grid h-12 w-12 mx-auto place-items-center border border-cyan/25 bg-cyan/10 text-cyan mb-4 rounded">
+            <LockKeyhole size={24} />
+          </div>
+          <h2 className="font-display text-xl font-semibold mb-2">Private CMS</h2>
+          <p className="text-xs text-white/40 mb-6">Enter admin password to access the control room.</p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const input = (e.currentTarget.elements.namedItem("pass") as HTMLInputElement).value;
+              setPassword(input);
+            }}
+            className="flex flex-col gap-3"
+          >
+            <input
+              name="pass"
+              type="password"
+              placeholder="Admin Password"
+              className="w-full border border-white/8 bg-midnight/60 px-4 py-3 text-sm text-white outline-none focus:border-cyan/45"
+            />
+            {authError && <p className="text-xs text-ember text-left">{authError}</p>}
+            <button type="submit" className="w-full bg-cyan px-4 py-3 text-sm font-semibold text-midnight hover:bg-white transition">
+              Unlock
+            </button>
+          </form>
+          <a href="/" className="inline-flex items-center gap-2 text-xs text-white/40 hover:text-cyan transition mt-6">
+            <ArrowLeft size={12} /> Back to portfolio
+          </a>
+        </div>
+      </main>
+    );
+  }
+
+  const tabs: { id: AdminTab; label: string; icon: typeof BarChart3 }[] = [
+    { id: "dashboard", label: "Dashboard", icon: BarChart3 },
+    { id: "leads", label: "Leads", icon: Users },
+    { id: "conversations", label: "Conversations", icon: MessageSquare }
+  ];
+
+  return (
+    <main className="min-h-screen bg-midnight text-white">
+      <div className="grid min-h-screen lg:grid-cols-[220px_1fr]">
+        {/* Sidebar */}
+        <aside className="border-r border-white/8 bg-ink p-5 flex flex-col h-full">
+          <div>
+            <a className="flex items-center gap-2.5" href="/">
+              <div className="grid h-9 w-9 place-items-center border border-cyan/25 bg-cyan/10 text-cyan">
+                <Sparkles size={16} />
+              </div>
+              <div>
+                <p className="font-display text-sm font-semibold">Control Room</p>
+                <p className="text-[10px] text-white/40">Private CMS</p>
+              </div>
+            </a>
+            <nav className="mt-8 space-y-1">
+              {tabs.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  onClick={() => setTab(id)}
+                  className={`flex w-full items-center gap-2.5 border px-3 py-2.5 text-xs transition ${
+                    tab === id
+                      ? "border-cyan/30 bg-cyan/10 text-cyan"
+                      : "border-white/8 text-white/55 hover:border-cyan/20 hover:text-cyan"
+                  }`}
+                >
+                  <Icon size={14} />
+                  {label}
+                </button>
+              ))}
+            </nav>
+          </div>
+          <div className="mt-auto pt-6 border-t border-white/8">
+            <button
+              onClick={() => {
+                sessionStorage.removeItem("adminPass");
+                setPassword("");
+                setIsAuthenticated(false);
+              }}
+              className="flex w-full items-center gap-2.5 px-3 py-2 text-xs text-white/40 hover:text-ember transition"
+            >
+              <LockKeyhole size={14} /> Lock session
+            </button>
+            <a href="/" className="mt-2 flex w-full items-center gap-2.5 px-3 py-2 text-xs text-white/40 hover:text-cyan transition">
+              <ArrowLeft size={14} /> Exit to portfolio
+            </a>
+          </div>
+        </aside>
+
+        {/* Main content */}
+        <section className="p-6 lg:p-10 h-screen overflow-y-auto">
+          {loading ? (
+            <div className="flex items-center justify-center h-full gap-2 text-white/50">
+              <Loader2 size={18} className="animate-spin" /> Loading admin data...
+            </div>
+          ) : (
+            <>
+              {tab === "dashboard" && <AdminOverview leads={leads} sessions={sessions} visitors={visitors} />}
+              {tab === "leads" && <AdminLeads leads={leads} />}
+              {tab === "conversations" && <AdminConversations sessions={sessions} visitors={visitors} password={password} />}
+            </>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function AdminOverview({ leads, sessions, visitors }: { leads: Lead[]; sessions: Session[]; visitors: Visitor[] }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const todayLeads = leads.filter(l => l.created_at?.startsWith(today)).length;
+  const todaySessions = sessions.filter(s => s.started_at?.startsWith(today)).length;
+
+  const stats = [
+    { label: "Total Leads", value: String(leads.length), icon: Users, color: "text-cyan" },
+    { label: "Today's Leads", value: String(todayLeads), icon: Zap, color: "text-emerald-400" },
+    { label: "Conversations", value: String(sessions.length), icon: MessageSquare, color: "text-violet" },
+    { label: "Today's Chats", value: String(todaySessions), icon: Clock, color: "text-ember" },
+    { label: "Unique Visitors", value: String(visitors.length), icon: Eye, color: "text-cyan" }
+  ];
+
+  return (
+    <div>
+      <p className="text-xs uppercase tracking-widest text-cyan">Admin</p>
+      <h1 className="mt-2 font-display text-3xl font-semibold">Dashboard</h1>
+      <p className="mt-2 text-sm text-white/50">Overview of your portfolio's activity and engagement.</p>
+
+      <div className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {stats.map(({ label, value, icon: Icon, color }) => (
+          <div key={label} className="border border-white/8 bg-white/[0.025] p-4">
+            <div className="flex items-center gap-2">
+              <Icon size={14} className={color} />
+              <p className="text-xs text-white/40">{label}</p>
+            </div>
+            <p className={`mt-2 font-display text-2xl font-semibold ${color}`}>{value}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Recent leads */}
+      <div className="mt-10">
+        <h2 className="font-display text-lg font-semibold">Recent Leads</h2>
+        <div className="mt-4 space-y-2">
+          {leads.slice(0, 5).map(lead => (
+            <div key={lead.id} className="flex items-center justify-between border border-white/8 bg-white/[0.025] px-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-white/80">{lead.name ?? "Anonymous"}</p>
+                <p className="text-xs text-white/40">{lead.email} {lead.phone ? `· ${lead.phone}` : ""}</p>
+              </div>
+              <div className="text-right">
+                <span className={`inline-block border px-2 py-0.5 text-[10px] font-semibold ${
+                  lead.status === "new" ? "border-cyan/30 text-cyan" :
+                  lead.status === "contacted" ? "border-emerald-400/30 text-emerald-400" :
+                  "border-white/20 text-white/40"
+                }`}>{lead.status ?? "new"}</span>
+                <p className="mt-1 text-[10px] text-white/30">{lead.created_at ? new Date(lead.created_at).toLocaleDateString() : "—"}</p>
+              </div>
+            </div>
+          ))}
+          {leads.length === 0 && <p className="text-sm text-white/40">No leads yet. Share your portfolio to start receiving leads.</p>}
+        </div>
       </div>
     </div>
   );
 }
 
-/* ─── Admin Shell (hidden from nav) ─── */
-function AdminShell() {
-  const [portfolio, setPortfolio] = useState<PortfolioPayload | null>(null);
-  useEffect(() => { getPortfolio().then(setPortfolio).catch(() => {}); }, []);
-  const projects = portfolio?.projects ?? [];
-  const skills = portfolio?.skills ?? [];
+function AdminLeads({ leads }: { leads: Lead[] }) {
+  return (
+    <div>
+      <p className="text-xs uppercase tracking-widest text-cyan">Admin</p>
+      <h1 className="mt-2 font-display text-3xl font-semibold">Leads</h1>
+      <p className="mt-2 text-sm text-white/50">{leads.length} lead{leads.length !== 1 ? "s" : ""} captured.</p>
+
+      <div className="mt-6 overflow-x-auto">
+        <table className="w-full min-w-[700px] text-left">
+          <thead>
+            <tr className="border-b border-white/10">
+              <th className="pb-3 text-xs font-semibold uppercase tracking-wider text-white/30">Name</th>
+              <th className="pb-3 text-xs font-semibold uppercase tracking-wider text-white/30">Email</th>
+              <th className="pb-3 text-xs font-semibold uppercase tracking-wider text-white/30">Phone</th>
+              <th className="pb-3 text-xs font-semibold uppercase tracking-wider text-white/30">Company</th>
+              <th className="pb-3 text-xs font-semibold uppercase tracking-wider text-white/30">Message</th>
+              <th className="pb-3 text-xs font-semibold uppercase tracking-wider text-white/30">Status</th>
+              <th className="pb-3 text-xs font-semibold uppercase tracking-wider text-white/30">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {leads.map(lead => (
+              <tr key={lead.id} className="border-b border-white/5 transition hover:bg-white/[0.02]">
+                <td className="py-3 text-sm text-white/80">{lead.name ?? "—"}</td>
+                <td className="py-3 text-sm text-cyan/80">{lead.email ?? "—"}</td>
+                <td className="py-3 text-sm text-white/60">{lead.phone ?? "—"}</td>
+                <td className="py-3 text-sm text-white/60">{lead.company ?? "—"}</td>
+                <td className="max-w-[200px] truncate py-3 text-xs text-white/45">{lead.need_summary ?? "—"}</td>
+                <td className="py-3">
+                  <span className={`inline-block border px-2 py-0.5 text-[10px] font-semibold ${
+                    lead.status === "new" ? "border-cyan/30 text-cyan" :
+                    lead.status === "contacted" ? "border-emerald-400/30 text-emerald-400" :
+                    "border-white/20 text-white/40"
+                  }`}>{lead.status ?? "new"}</span>
+                </td>
+                <td className="py-3 text-xs text-white/30">{lead.created_at ? new Date(lead.created_at).toLocaleDateString() : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {leads.length === 0 && <p className="py-8 text-center text-sm text-white/40">No leads yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+function AdminConversations({ sessions, visitors, password }: { sessions: Session[]; visitors: Visitor[]; password: string }) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Record<string, Message[]>>({});
+  const [loadingMsgs, setLoadingMsgs] = useState<string | null>(null);
+
+  const visitorMap = useMemo(() => {
+    const map: Record<string, Visitor> = {};
+    visitors.forEach(v => { map[v.id] = v; });
+    return map;
+  }, [visitors]);
+
+  async function toggleSession(sessionId: string) {
+    if (expandedId === sessionId) {
+      setExpandedId(null);
+      return;
+    }
+
+    setExpandedId(sessionId);
+
+    if (!messages[sessionId]) {
+      setLoadingMsgs(sessionId);
+      try {
+        const res = await fetch(`${API_URL}/api/admin/sessions/${sessionId}/messages`, {
+          headers: { "x-admin-password": password }
+        });
+        const data = await res.json();
+        setMessages(prev => ({ ...prev, [sessionId]: data.data ?? [] }));
+      } catch {
+        setMessages(prev => ({ ...prev, [sessionId]: [] }));
+      }
+      setLoadingMsgs(null);
+    }
+  }
 
   return (
-    <main className="min-h-screen bg-midnight text-white">
-      <div className="grid min-h-screen lg:grid-cols-[240px_1fr]">
-        <aside className="border-r border-white/8 bg-ink p-5">
-          <a className="flex items-center gap-2.5" href="/">
-            <div className="grid h-9 w-9 place-items-center border border-cyan/25 bg-cyan/10 text-cyan">
-              <Sparkles size={16} />
+    <div>
+      <p className="text-xs uppercase tracking-widest text-cyan">Admin</p>
+      <h1 className="mt-2 font-display text-3xl font-semibold">Conversations</h1>
+      <p className="mt-2 text-sm text-white/50">{sessions.length} conversation{sessions.length !== 1 ? "s" : ""} recorded.</p>
+
+      <div className="mt-6 space-y-2">
+        {sessions.map(session => {
+          const visitor = session.visitor_id ? visitorMap[session.visitor_id] : null;
+          const isExpanded = expandedId === session.id;
+          const sessionMessages = messages[session.id] ?? [];
+
+          return (
+            <div key={session.id} className="border border-white/8 bg-white/[0.025] transition hover:border-white/15">
+              <button
+                onClick={() => toggleSession(session.id)}
+                className="flex w-full items-center justify-between p-4 text-left"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="grid h-8 w-8 place-items-center border border-white/10 bg-white/[0.04] text-cyan">
+                    <MessageSquare size={14} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-white/80">{session.title ?? "Untitled conversation"}</p>
+                    <div className="mt-0.5 flex items-center gap-2 text-[10px] text-white/35">
+                      <span>{session.started_at ? new Date(session.started_at).toLocaleString() : "—"}</span>
+                      {visitor && (
+                        <>
+                          <span>·</span>
+                          <span title={visitor.anonymous_id}>🖥 {String((visitor.traits as Record<string, unknown>)?.browser ?? "Unknown")}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`border px-2 py-0.5 text-[10px] ${session.status === "active" ? "border-emerald-400/30 text-emerald-400" : "border-white/15 text-white/30"}`}>
+                    {session.status}
+                  </span>
+                  {isExpanded ? <ChevronUp size={14} className="text-white/30" /> : <ChevronDown size={14} className="text-white/30" />}
+                </div>
+              </button>
+
+              <AnimatePresence>
+                {isExpanded && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="overflow-hidden border-t border-white/8"
+                  >
+                    <div className="max-h-96 space-y-2 overflow-y-auto p-4">
+                      {loadingMsgs === session.id ? (
+                        <div className="flex items-center gap-2 text-xs text-white/40">
+                          <Loader2 size={14} className="animate-spin" /> Loading messages...
+                        </div>
+                      ) : sessionMessages.length === 0 ? (
+                        <p className="text-xs text-white/35">No messages found.</p>
+                      ) : (
+                        sessionMessages.map(msg => (
+                          <div
+                            key={msg.id}
+                            className={`border p-3 ${
+                              msg.role === "user"
+                                ? "ml-0 mr-12 border-white/8 bg-white/[0.03]"
+                                : "ml-12 mr-0 border-cyan/15 bg-cyan/[0.04]"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <p className={`text-[10px] font-semibold uppercase tracking-wider ${msg.role === "user" ? "text-white/40" : "text-cyan/60"}`}>
+                                {msg.role}
+                              </p>
+                              <p className="text-[10px] text-white/25">{msg.created_at ? new Date(msg.created_at).toLocaleTimeString() : ""}</p>
+                            </div>
+                            <p className="mt-1 text-xs leading-5 text-white/65">{msg.content}</p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    {/* Visitor fingerprint info */}
+                    {visitor && (
+                      <div className="border-t border-white/8 p-4">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-white/30">Visitor Fingerprint</p>
+                        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                          {Object.entries(visitor.traits ?? {}).map(([key, val]) => (
+                            <div key={key} className="border border-white/5 bg-white/[0.02] px-3 py-2">
+                              <p className="text-[10px] text-white/30">{key}</p>
+                              <p className="text-xs text-white/55">{String(val)}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-            <div>
-              <p className="text-sm font-semibold">Control Room</p>
-              <p className="text-[10px] text-white/40">Private CMS</p>
-            </div>
-          </a>
-          <nav className="mt-6 space-y-1">
-            {["Dashboard", "Projects", "Docs", "Agent", "Leads", "Analytics"].map((item) => (
-              <a key={item} className="block border border-white/8 px-3 py-2 text-xs text-white/55 transition hover:border-cyan/35 hover:text-cyan" href={`/admin/${item.toLowerCase()}`}>
-                {item}
-              </a>
-            ))}
-          </nav>
-        </aside>
-        <section className="p-6 lg:p-10">
-          <p className="text-xs uppercase tracking-widest text-cyan">Admin v1</p>
-          <h1 className="mt-2 text-3xl font-semibold">Portfolio control room</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-white/50">
-            Admin shell — not linked from public site. Full CRUD connects after Supabase auth is configured.
-          </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-4">
-            {[["Projects", String(projects.length)], ["Featured", String(projects.filter(p => p.featured).length)], ["Skills", String(skills.length)], ["Voice", "Groq+EL"]].map(([label, val]) => (
-              <div key={label} className="border border-white/8 bg-white/[0.025] p-4">
-                <p className="text-2xl font-semibold text-cyan">{val}</p>
-                <p className="mt-1 text-xs text-white/45">{label}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+          );
+        })}
+        {sessions.length === 0 && <p className="py-8 text-center text-sm text-white/40">No conversations recorded yet. Chat interactions will appear here.</p>}
       </div>
-    </main>
+    </div>
   );
 }

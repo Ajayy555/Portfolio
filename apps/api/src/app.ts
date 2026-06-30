@@ -9,6 +9,7 @@ import { healthRouter } from "./routes/health.js";
 import { leadsRouter } from "./routes/leads.js";
 import { portfolioRouter } from "./routes/portfolio.js";
 import { voiceRouter } from "./routes/voice.js";
+import { adminRouter } from "./routes/admin.js";
 
 const allowedOrigins = new Set([
   env.WEB_ORIGIN,
@@ -43,6 +44,7 @@ export function createApp() {
   app.use("/api/leads", leadsRouter);
   app.use("/api/chat", chatRouter);
   app.use("/api/voice", voiceRouter);
+  app.use("/api/admin", adminRouter);
 
   app.use((_req, res) => fail(res, 404, "Route not found.", "NOT_FOUND"));
 
