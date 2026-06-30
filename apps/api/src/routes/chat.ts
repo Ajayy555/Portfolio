@@ -10,6 +10,21 @@ chatRouter.post("/message", async (req, res) => {
   const message = String(req.body?.message ?? "").trim();
   const sessionId = req.body?.session_id as string | undefined;
   const fingerprint = req.body?.fingerprint as Record<string, unknown> | undefined;
+  
+  // Extract client IP (handle reverse proxies like Cloudflare/Render)
+  const xForwardedFor = req.headers ? req.headers["x-forwarded-for"] : undefined;
+  const ipHeader = Array.isArray(xForwardedFor) ? xForwardedFor[0] : xForwardedFor;
+  const socketIp = req.socket ? req.socket.remoteAddress : undefined;
+  const rawIp = (ipHeader || socketIp || "").split(",")[0]?.trim() || "";
+  const clientIp = rawIp === "::1" || rawIp === "::ffff:127.0.0.1" ? "127.0.0.1" : rawIp;
+
+  // Augment fingerprint with IP and a fallback ID if the client failed to generate one
+  const augmentedFingerprint = {
+    ...(fingerprint ?? {}),
+    ip: clientIp,
+    id: fingerprint?.id || `ip_${clientIp.replace(/[^a-zA-Z0-9]/g, "_")}`
+  };
+
   const fallbackReply = buildResumeAwareReply(message);
 
   let reply: string;
@@ -24,7 +39,7 @@ chatRouter.post("/message", async (req, res) => {
   }
 
   // Save conversation to Supabase (fire-and-forget, don't block response)
-  saveConversation(message, reply, sessionId, fingerprint).catch(() => {});
+  saveConversation(message, reply, sessionId, augmentedFingerprint).catch(() => {});
 
   return ok(res, {
     reply,

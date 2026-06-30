@@ -5,7 +5,17 @@ let transporter: nodemailer.Transporter | null = null;
 
 function getTransporter() {
   if (transporter) return transporter;
-  if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) return null;
+  
+  console.log("[mail] Initializing SMTP. Checking env vars...");
+  console.log(`[mail] SMTP_HOST: ${env.SMTP_HOST ? "SET" : "MISSING"}`);
+  console.log(`[mail] SMTP_USER: ${env.SMTP_USER ? "SET" : "MISSING"}`);
+  console.log(`[mail] SMTP_PASS: ${env.SMTP_PASS ? "SET" : "MISSING"}`);
+  console.log(`[mail] NOTIFICATION_EMAIL: ${env.NOTIFICATION_EMAIL ? "SET" : "MISSING"}`);
+
+  if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) {
+    console.warn("[mail] One or more SMTP environment variables are missing. Aborting mailer setup.");
+    return null;
+  }
 
   transporter = nodemailer.createTransport({
     host: env.SMTP_HOST,
@@ -14,8 +24,10 @@ function getTransporter() {
     auth: {
       user: env.SMTP_USER,
       pass: env.SMTP_PASS
-    }
-  });
+    },
+    // Force IPv4 to prevent ENETUNREACH on platforms like Render that lack IPv6 configuration
+    family: 4
+  } as any);
 
   return transporter;
 }
@@ -83,7 +95,8 @@ export async function sendLeadNotification(lead: LeadNotification): Promise<bool
     console.log(`[mail] Lead notification sent to ${to}`);
     return true;
   } catch (error) {
-    console.error("[mail] Failed to send lead notification:", error);
+    console.error("[mail] FATAL: Failed to send lead notification. Reason:");
+    console.error(error);
     return false;
   }
 }

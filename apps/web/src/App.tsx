@@ -1215,106 +1215,131 @@ function AdminConversations({ sessions, visitors, password }: { sessions: Sessio
     }
   }
 
+  const groupedByIp = useMemo(() => {
+    const groups: Record<string, { ip: string; sessions: Session[]; visitor: Visitor | null }> = {};
+    sessions.forEach(session => {
+      const visitor = (session.visitor_id ? visitorMap[session.visitor_id] : null) || null;
+      const ip = (visitor?.traits as Record<string, unknown>)?.ip as string || "Unknown IP";
+      if (!groups[ip]) {
+        groups[ip] = { ip, sessions: [], visitor };
+      }
+      const g = groups[ip];
+      if (g) {
+        g.sessions.push(session);
+      }
+    });
+    return Object.values(groups).sort((a, b) => {
+      const aTime = Math.max(...a.sessions.map(s => s.last_message_at ? new Date(s.last_message_at).getTime() : 0));
+      const bTime = Math.max(...b.sessions.map(s => s.last_message_at ? new Date(s.last_message_at).getTime() : 0));
+      return bTime - aTime;
+    });
+  }, [sessions, visitorMap]);
+
   return (
     <div>
       <p className="text-xs uppercase tracking-widest text-cyan">Admin</p>
       <h1 className="mt-2 font-display text-3xl font-semibold">Conversations</h1>
-      <p className="mt-2 text-sm text-white/50">{sessions.length} conversation{sessions.length !== 1 ? "s" : ""} recorded.</p>
+      <p className="mt-2 text-sm text-white/50">{sessions.length} conversation{sessions.length !== 1 ? "s" : ""} grouped by IP address.</p>
 
-      <div className="mt-6 space-y-2">
-        {sessions.map(session => {
-          const visitor = session.visitor_id ? visitorMap[session.visitor_id] : null;
-          const isExpanded = expandedId === session.id;
-          const sessionMessages = messages[session.id] ?? [];
+      <div className="mt-6 space-y-4">
+        {groupedByIp.map(group => (
+          <div key={group.ip} className="border border-white/8 bg-white/[0.015] p-5">
+            {/* IP Group Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-white/8 pb-4 mb-4 gap-2">
+              <div>
+                <h3 className="font-display text-sm font-semibold text-cyan">💻 Client IP: {group.ip}</h3>
+                {group.visitor && (
+                  <p className="mt-1 text-[11px] text-white/35">
+                    {String((group.visitor.traits as Record<string, unknown>)?.browser || "Browser")}{" "}
+                    on {String((group.visitor.traits as Record<string, unknown>)?.os || "OS")} ·{" "}
+                    {String((group.visitor.traits as Record<string, unknown>)?.screen || "Screen")} ·{" "}
+                    {String((group.visitor.traits as Record<string, unknown>)?.timezone || "Timezone")}
+                  </p>
+                )}
+              </div>
+              <div className="text-right">
+                <span className="inline-block border border-white/10 px-2 py-0.5 text-[10px] text-white/45">
+                  {group.sessions.length} Session{group.sessions.length !== 1 ? "s" : ""}
+                </span>
+              </div>
+            </div>
 
-          return (
-            <div key={session.id} className="border border-white/8 bg-white/[0.025] transition hover:border-white/15">
-              <button
-                onClick={() => toggleSession(session.id)}
-                className="flex w-full items-center justify-between p-4 text-left"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="grid h-8 w-8 place-items-center border border-white/10 bg-white/[0.04] text-cyan">
-                    <MessageSquare size={14} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-white/80">{session.title ?? "Untitled conversation"}</p>
-                    <div className="mt-0.5 flex items-center gap-2 text-[10px] text-white/35">
-                      <span>{session.started_at ? new Date(session.started_at).toLocaleString() : "—"}</span>
-                      {visitor && (
-                        <>
-                          <span>·</span>
-                          <span title={visitor.anonymous_id}>🖥 {String((visitor.traits as Record<string, unknown>)?.browser ?? "Unknown")}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className={`border px-2 py-0.5 text-[10px] ${session.status === "active" ? "border-emerald-400/30 text-emerald-400" : "border-white/15 text-white/30"}`}>
-                    {session.status}
-                  </span>
-                  {isExpanded ? <ChevronUp size={14} className="text-white/30" /> : <ChevronDown size={14} className="text-white/30" />}
-                </div>
-              </button>
+            {/* Group Sessions */}
+            <div className="space-y-2">
+              {group.sessions.map(session => {
+                const isExpanded = expandedId === session.id;
+                const sessionMessages = messages[session.id] ?? [];
 
-              <AnimatePresence>
-                {isExpanded && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    className="overflow-hidden border-t border-white/8"
-                  >
-                    <div className="max-h-96 space-y-2 overflow-y-auto p-4">
-                      {loadingMsgs === session.id ? (
-                        <div className="flex items-center gap-2 text-xs text-white/40">
-                          <Loader2 size={14} className="animate-spin" /> Loading messages...
+                return (
+                  <div key={session.id} className="border border-white/5 bg-white/[0.01] transition hover:border-white/10">
+                    <button
+                      onClick={() => toggleSession(session.id)}
+                      className="flex w-full items-center justify-between p-3.5 text-left"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="grid h-7 w-7 place-items-center bg-white/[0.03] text-cyan">
+                          <MessageSquare size={13} />
                         </div>
-                      ) : sessionMessages.length === 0 ? (
-                        <p className="text-xs text-white/35">No messages found.</p>
-                      ) : (
-                        sessionMessages.map(msg => (
-                          <div
-                            key={msg.id}
-                            className={`border p-3 ${
-                              msg.role === "user"
-                                ? "ml-0 mr-12 border-white/8 bg-white/[0.03]"
-                                : "ml-12 mr-0 border-cyan/15 bg-cyan/[0.04]"
-                            }`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <p className={`text-[10px] font-semibold uppercase tracking-wider ${msg.role === "user" ? "text-white/40" : "text-cyan/60"}`}>
-                                {msg.role}
-                              </p>
-                              <p className="text-[10px] text-white/25">{msg.created_at ? new Date(msg.created_at).toLocaleTimeString() : ""}</p>
-                            </div>
-                            <p className="mt-1 text-xs leading-5 text-white/65">{msg.content}</p>
-                          </div>
-                        ))
-                      )}
-                    </div>
-
-                    {/* Visitor fingerprint info */}
-                    {visitor && (
-                      <div className="border-t border-white/8 p-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-white/30">Visitor Fingerprint</p>
-                        <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                          {Object.entries(visitor.traits ?? {}).map(([key, val]) => (
-                            <div key={key} className="border border-white/5 bg-white/[0.02] px-3 py-2">
-                              <p className="text-[10px] text-white/30">{key}</p>
-                              <p className="text-xs text-white/55">{String(val)}</p>
-                            </div>
-                          ))}
+                        <div>
+                          <p className="text-xs font-medium text-white/80">{session.title ?? "Untitled conversation"}</p>
+                          <p className="mt-0.5 text-[9px] text-white/35">
+                            {session.started_at ? new Date(session.started_at).toLocaleString() : "—"}
+                          </p>
                         </div>
                       </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                      <div className="flex items-center gap-2">
+                        <span className={`border px-1.5 py-0.2 text-[9px] ${session.status === "active" ? "border-emerald-400/30 text-emerald-400" : "border-white/15 text-white/30"}`}>
+                          {session.status}
+                        </span>
+                        {isExpanded ? <ChevronUp size={12} className="text-white/30" /> : <ChevronDown size={12} className="text-white/30" />}
+                      </div>
+                    </button>
+
+                    <AnimatePresence>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          className="overflow-hidden border-t border-white/5"
+                        >
+                          <div className="max-h-96 space-y-2 overflow-y-auto p-4 bg-midnight/30">
+                            {loadingMsgs === session.id ? (
+                              <div className="flex items-center gap-2 text-[11px] text-white/40">
+                                <Loader2 size={13} className="animate-spin" /> Loading messages...
+                              </div>
+                            ) : sessionMessages.length === 0 ? (
+                                <p className="text-[11px] text-white/35">No messages found.</p>
+                            ) : (
+                              sessionMessages.map(msg => (
+                                <div
+                                  key={msg.id}
+                                  className={`border p-3 ${
+                                    msg.role === "user"
+                                      ? "ml-0 mr-12 border-white/8 bg-white/[0.02]"
+                                      : "ml-12 mr-0 border-cyan/15 bg-cyan/[0.03]"
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <p className={`text-[9px] font-semibold uppercase tracking-wider ${msg.role === "user" ? "text-white/40" : "text-cyan/60"}`}>
+                                      {msg.role}
+                                    </p>
+                                    <p className="text-[9px] text-white/25">{msg.created_at ? new Date(msg.created_at).toLocaleTimeString() : ""}</p>
+                                  </div>
+                                  <p className="mt-1 text-[11px] leading-relaxed text-white/70">{msg.content}</p>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
+          </div>
+        ))}
         {sessions.length === 0 && <p className="py-8 text-center text-sm text-white/40">No conversations recorded yet. Chat interactions will appear here.</p>}
       </div>
     </div>

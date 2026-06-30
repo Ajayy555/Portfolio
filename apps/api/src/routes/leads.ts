@@ -53,6 +53,7 @@ leadsRouter.post("/", async (req, res, next) => {
     const supabase = getSupabaseAdmin();
 
     if (!supabase) {
+      console.log("[leads] Local mode: Supabase missing, triggering email notification...");
       // Still send email even without Supabase
       sendLeadNotification(cleanInput).catch(() => {});
       return ok(res, {
@@ -68,6 +69,7 @@ leadsRouter.post("/", async (req, res, next) => {
       throw error;
     }
 
+    console.log(`[leads] Lead saved to Supabase (id: ${data.id}), triggering email notification...`);
     // Fire-and-forget email notification
     sendLeadNotification(cleanInput).catch(() => {});
 
