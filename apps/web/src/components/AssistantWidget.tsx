@@ -10,11 +10,12 @@ type AssistantMode = "voice" | "text";
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
 const quickPrompts = [
-  "Why hire Ajay?",
+  "Why should I hire Ajay?",
   "Tell me about Rexpt SaaS",
   "What's his tech stack?",
-  "How to contact Ajay?"
+  "How can I contact Ajay?"
 ];
+
 
 const stateLabel: Record<AvatarState, string> = {
   idle: "Tap mic to speak",
@@ -24,6 +25,20 @@ const stateLabel: Record<AvatarState, string> = {
   success: "Done",
   error: "Something went wrong"
 };
+
+// Strip markdown symbols so TTS audio sounds natural
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, "$1")   // **bold**
+    .replace(/\*(.+?)\*/g, "$1")         // *italic*
+    .replace(/`{1,3}[^`]*`{1,3}/g, "")  // `code`
+    .replace(/#+\s/g, "")               // # headings
+    .replace(/\[(.+?)\]\(.+?\)/g, "$1") // [links](url)
+    .replace(/^[-•*]\s+/gm, "")         // bullet points
+    .replace(/\n{2,}/g, " ")            // multiple newlines -> space
+    .replace(/\n/g, " ")                 // single newlines -> space
+    .trim();
+}
 
 /* ─────────────────────────────────────────────────────────────
    Voice Engine — Groq Whisper STT + ElevenLabs TTS
@@ -286,11 +301,17 @@ class VoiceEngine {
 export function AssistantWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<AssistantMode>("voice");
+
+  // Auto-open widget 1.5s after page load
+  useEffect(() => {
+    const t = setTimeout(() => setIsOpen(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
   const [avatarState, setAvatarState] = useState<AvatarState>("idle");
   const [messages, setMessages] = useState<WidgetMessage[]>([
     {
       role: "assistant",
-      text: "Hi! I'm Ajay's AI assistant. Tap the mic to ask about his AI web apps, Rexpt SaaS, React/Node.js skills, or how to reach him."
+      text: "Hi! I'm Ajay's AI. Ask me about his projects, tech stack, or how to get in touch."
     }
   ]);
   const [input, setInput] = useState("");
@@ -357,9 +378,10 @@ export function AssistantWidget() {
       setStatusText("Speaking...");
 
       if (!isMutedRef.current) {
-        await engine.speak(reply, () => {
+        // Strip markdown before sending to TTS for cleaner audio
+        const cleanReply = stripMarkdown(reply);
+        await engine.speak(cleanReply, () => {
           if (isActiveConvRef.current) {
-            // Auto-listen again after speaking
             setAvatarState("idle");
             setStatusText("Tap mic to speak again");
           } else {
@@ -373,11 +395,11 @@ export function AssistantWidget() {
       }
     } catch {
       setAvatarState("error");
-      setStatusText("Could not get a response. Please try again.");
+      setStatusText("Couldn't connect — try chat mode or try again.");
       setTimeout(() => {
         setAvatarState("idle");
         setStatusText(stateLabel["idle"]);
-      }, 2500);
+      }, 3000);
     }
   }, []);
 
@@ -449,7 +471,8 @@ export function AssistantWidget() {
         setMessages(prev => [...prev, { role: "assistant", text: reply }]);
         if (!isMutedRef.current && mode === "voice") {
           setAvatarState("speaking");
-          await engineRef.current?.speak(reply, () => {
+          const cleanReply = stripMarkdown(reply);
+          await engineRef.current?.speak(cleanReply, () => {
             setAvatarState("idle");
             setStatusText(stateLabel["idle"]);
           });
@@ -459,8 +482,8 @@ export function AssistantWidget() {
         }
       } catch {
         setAvatarState("error");
-        setStatusText("Request failed. Please try again.");
-        setTimeout(() => { setAvatarState("idle"); setStatusText(stateLabel["idle"]); }, 2500);
+        setStatusText("Request failed — try again shortly.");
+        setTimeout(() => { setAvatarState("idle"); setStatusText(stateLabel["idle"]); }, 3000);
       }
     })();
   }

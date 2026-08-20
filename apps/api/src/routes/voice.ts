@@ -44,11 +44,14 @@ voiceRouter.post("/transcribe", upload.single("audio"), async (req, res) => {
    Falls back to: { fallback: true } if no ElevenLabs key
 ───────────────────────────────────────────────────────────── */
 voiceRouter.post("/speak", async (req, res) => {
-  const text = String(req.body?.text ?? "").trim();
+  const rawText = String(req.body?.text ?? "").trim();
 
-  if (!text) {
+  if (!rawText) {
     return fail(res, 400, "No text provided.", "MISSING_TEXT");
   }
+
+  // Truncate to 500 chars to conserve ElevenLabs quota and reduce latency
+  const text = rawText.length > 500 ? rawText.slice(0, 497) + "..." : rawText;
 
   // If no ElevenLabs key, tell frontend to use browser TTS
   if (!env.ELEVENLABS_API_KEY) {
@@ -66,8 +69,13 @@ voiceRouter.post("/speak", async (req, res) => {
 
     res.send(Buffer.from(audioBuffer));
   } catch (error) {
-    console.error("[voice/speak] ElevenLabs error:", error);
-    // Gracefully fall back to browser TTS
+    const errMsg = error instanceof Error ? error.message : "";
+    // 429 rate limit — gracefully fall back to browser TTS instead of erroring
+    if (errMsg.includes("429") || errMsg.toLowerCase().includes("rate")) {
+      console.warn("[voice/speak] ElevenLabs rate limit hit — falling back to browser TTS");
+    } else {
+      console.error("[voice/speak] ElevenLabs error:", error);
+    }
     return ok(res, { fallback: true, text });
   }
 });
@@ -130,12 +138,12 @@ async function synthesizeWithElevenLabs(text: string, voiceId: string): Promise<
     },
     body: JSON.stringify({
       text,
-      model_id: "eleven_turbo_v2_5", // Fastest + high quality
+      model_id: "eleven_flash_v2_5", // Fastest model — lowest latency + half character quota
       voice_settings: {
-        stability: 0.45,
-        similarity_boost: 0.80,
-        style: 0.25,
-        use_speaker_boost: true
+        stability: 0.50,
+        similarity_boost: 0.75,
+        style: 0.15,
+        use_speaker_boost: false // Saves quota
       }
     })
   });

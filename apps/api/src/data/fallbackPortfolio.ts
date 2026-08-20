@@ -132,8 +132,8 @@ export const fallbackPortfolio: PortfolioPayload = {
         "Implemented role-based CRM modules for Admin, Partner, Partner Team, Affiliate Partner, Senior Sales, Junior Sales, and Customer roles."
       ],
       start_date: "2025-04-01",
-      end_date: null,
-      is_current: true
+      end_date: "2025-06-30",
+      is_current: false
     },
     {
       id: "designersx-intern",

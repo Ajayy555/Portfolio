@@ -58,13 +58,13 @@ async function tryGroqReply(message: string, fallbackReply: string) {
       },
       body: JSON.stringify({
         model: env.GROQ_MODEL,
-        temperature: 0.35,
-        max_tokens: 520,
+        temperature: 0.3,
+        max_tokens: 260,  // Short replies: lower latency + less Groq quota used
         messages: [
           {
             role: "system",
             content:
-              "You are Ajay's portfolio AI assistant. Answer from the supplied resume facts only. Be concise, persuasive, and truthful — like a confident recruiter pitching Ajay. Keep replies under 3 sentences for voice mode. If asked about booking, scheduling, or contact details, provide his email (ajaysood294@gmail.com) and phone number (+91-8054226467)."
+              "You are Ajay's portfolio AI assistant. Answer ONLY from the resume facts below. Be concise and persuasive — like a confident recruiter pitching Ajay. CRITICAL: Keep every reply to 1-2 short sentences maximum. No bullet points. No markdown. Voice-friendly plain text only. If asked for contact details, give: email ajaysood294@gmail.com or WhatsApp +91-8054226467."
           },
           {
             role: "user",
@@ -75,6 +75,12 @@ async function tryGroqReply(message: string, fallbackReply: string) {
     });
 
     if (!response.ok) {
+      // 429 = rate limit hit — return the fast keyword fallback immediately
+      if (response.status === 429) {
+        console.warn("[chat] Groq rate limit (429) — using resume fallback");
+      } else {
+        console.error(`[chat] Groq API error: ${response.status}`);
+      }
       return fallbackReply;
     }
 
@@ -90,100 +96,123 @@ async function tryGroqReply(message: string, fallbackReply: string) {
 
 function buildGroqContext(message: string) {
   return `
-Visitor question:
-${message}
+Visitor question: ${message}
 
-Ajay resume facts (MERN Stack Developer — Chandigarh, India):
+Ajay Sood — MERN Stack Developer, Chandigarh, India
 
-CURRENT ROLE:
-- Junior MERN Stack Developer at DesignersX Pvt Ltd, Mohali — Apr 2025 to present.
-- 1.5+ years total professional experience.
+EXPERIENCE:
+- Junior MERN Stack Developer at DesignersX Pvt Ltd, Mohali — Apr 2025 to Jun 2025
+- MERN Stack Developer Intern at DesignersX Pvt Ltd, Mohali — Oct 2024 to Mar 2025
+- Before tech: Logistics Coordinator at PCCS Logistics, New Delhi — Jan 2021 to Jan 2024 (3 years)
+- Total tech experience: ~9 months at DesignersX (internship + full-time), currently looking for new opportunities
 
-KEY PROJECT — Rexpt AI Receptionist SaaS Platform:
-- Built a complete multi-portal SaaS ecosystem: customer-facing React app, Next.js admin CRM, partner dashboard, and Node.js/Express backend APIs.
-- Integrated Telnyx & Retell for telephony/AI voice, Google Calendar/Contacts/Maps, Firebase Cloud Messaging, and public embeddable widget scripts.
-- Delivered role-based modules for Admin, Partner, Partner Team, Affiliate Partner, Senior Sales, Junior Sales, and Customer roles.
-- Agent lifecycle: business intake, knowledge base, voice/language/call settings, phone number assignment, call forwarding, go-live wizard.
+KEY PROJECT — Rexpt AI Receptionist SaaS:
+- Full multi-portal SaaS: customer React app, Next.js admin CRM, partner dashboard, Node.js/Express backend
+- Integrated Telnyx + Retell for AI voice telephony (call history, minutes, WebRTC dialer, call forwarding)
+- Google Calendar, Contacts, Maps, OAuth integrations + Firebase Cloud Messaging for push notifications
+- Role-based access: Admin, Partner, Partner Team, Affiliate Partner, Senior Sales, Junior Sales, Customer
+- Zustand caching layer that fixed UI flickering and reduced API calls
+- Public embeddable widget scripts for business clients
+- Agent lifecycle: business intake, knowledge base, voice/language settings, phone assignment, go-live wizard
 
 OTHER PROJECTS:
-- Customer Frontend Onboarding App — React.js, multi-step signup, post-purchase wizard, Google Contact sync, Firebase push, payment-linked flows.
-- Admin CRM & Partner Dashboard — Next.js, Material UI, Zustand caching (fixed UI flickering), Sales Kanban, realtime Socket.IO.
-- Society Management SaaS — JWT auth, RBAC, secure multi-role check-in/out logic.
-- Foodeus food delivery app — MySQL schema optimization for Madrid-based client.
+- Admin CRM & Partner Dashboard — Next.js, Sales Kanban, Socket.IO realtime, Zustand, JWT/RBAC
+- Customer Onboarding App — React.js multi-step signup, post-purchase wizard, Google integrations, Firebase push
+- Society Management SaaS — JWT auth, RBAC, secure multi-role check-in/out
+- Foodeus food delivery app — MySQL schema optimization for Madrid client
 
 TECH STACK:
-- Frontend: React.js, Next.js, JavaScript ES6+, Material UI, React Router, Zustand, Context API, Recharts, FullCalendar
-- Backend: Node.js, Express.js, REST APIs, Sequelize, Mongoose, JWT, RBAC, Passport/Google OAuth, cron jobs, Socket.IO
+- Frontend: React.js, Next.js, JavaScript ES6+, Material UI, Zustand, Context API, React Router, Recharts
+- Backend: Node.js, Express.js, REST APIs, Sequelize, Mongoose, JWT, RBAC, Socket.IO, cron jobs
 - Databases: MySQL, MongoDB
-- Integrations: Telnyx, Twilio, Retell, Google Maps/Calendar/OAuth/Contacts, Firebase Cloud Messaging
+- Integrations: Telnyx, Retell, Google APIs (Maps/Calendar/Contacts/OAuth), Firebase Cloud Messaging
 - Tools: Git, GitHub, Postman, VS Code
+
+ACHIEVEMENTS: Received Recognition Award, Team Achievement award, and DSX Shield Award from DesignersX.
 
 CONTACT:
 - Email: ajaysood294@gmail.com
-- Phone: +91-8054226467 / +91-6239043696
+- WhatsApp/Phone: +91-8054226467
+- Secondary: +91-6239043696
 - LinkedIn: linkedin.com/in/ajay-sood-7b4637308
-- Location: Chandigarh, India
+- Currently open to new opportunities
 `;
 }
 
+
 function buildResumeAwareReply(message: string) {
   const lower = message.toLowerCase();
-  const profile = fallbackPortfolio.profile;
-  const projects = fallbackPortfolio.projects;
-  const rexpt = projects.find((p) => p.slug === "rexpt-ai-receptionist-saas");
-  const crm = projects.find((p) => p.slug === "admin-crm-partner-dashboard");
-  const onboarding = projects.find((p) => p.slug === "customer-frontend-onboarding");
-  const society = projects.find((p) => p.slug === "society-management-system");
 
   if (!message) {
-    return "Hi! I'm Ajay's portfolio AI. Ask me about his AI web app projects, MERN experience, React/Node.js work, integrations, or how to get in touch.";
+    return "Hi! I'm Ajay's AI. Ask me about his projects, tech stack, experience, or how to get in touch.";
   }
 
-  if (lower.includes("hire") || lower.includes("why") || lower.includes("fit") || lower.includes("good")) {
-    return `Ajay is a strong MERN-stack hire: he's shipped a complete multi-portal AI SaaS product (Rexpt) across customer React apps, Next.js admin dashboards, and Node.js APIs — with Telnyx/Retell telephony, Google API integrations, JWT/RBAC, Zustand caching, and Socket.IO realtime features — all in production at DesignersX.`;
+  // Why hire / fit / recommend
+  if (lower.includes("hire") || lower.includes("why") || lower.includes("recommend") || lower.includes("fit") || lower.includes("good") || lower.includes("best")) {
+    return `Ajay has shipped a full production AI SaaS at DesignersX — customer portals, admin CRM, partner dashboards, and backend APIs — using React, Next.js, Node.js, Telnyx telephony, Google integrations, JWT/RBAC, and real-time Socket.IO. He's immediately productive on any MERN-stack team and is currently open to new opportunities.`;
   }
 
-  if (lower.includes("rexpt") || lower.includes("receptionist") || lower.includes("ai saas") || lower.includes("multi-portal") || lower.includes("saas")) {
-    return `${rexpt?.title}: ${rexpt?.summary} Key tech: ${rexpt?.tech_stack.join(", ")}.`;
+  // Rexpt / AI SaaS / main project
+  if (lower.includes("rexpt") || lower.includes("receptionist") || lower.includes("saas") || lower.includes("ai saas") || lower.includes("multi-portal")) {
+    return `Rexpt is a full AI Receptionist SaaS Ajay built at DesignersX — it covers customer onboarding in React, admin CRM and partner dashboards in Next.js, Node.js/Express APIs, Telnyx and Retell for AI voice calls, Google Calendar/Contacts sync, Firebase push notifications, and embeddable public widgets for business clients.`;
   }
 
+  // CRM / dashboard / kanban / partner
   if (lower.includes("crm") || lower.includes("dashboard") || lower.includes("kanban") || lower.includes("partner") || lower.includes("admin")) {
-    return `${crm?.title}: ${crm?.summary} Impact: ${crm?.impact}`;
+    return `Ajay built the Admin CRM and Partner Dashboard in Next.js with a Sales Kanban, realtime Socket.IO updates, Zustand caching that fixed UI flickering, and role-based access for 7 different user types — all in production at DesignersX.`;
   }
 
-  if (lower.includes("onboard") || lower.includes("customer") || lower.includes("wizard") || lower.includes("setup")) {
-    return `${onboarding?.title}: ${onboarding?.summary} Built with ${onboarding?.tech_stack.join(", ")}.`;
+  // Telephony / voice / Telnyx / Retell / calls
+  if (lower.includes("telnyx") || lower.includes("retell") || lower.includes("telephony") || lower.includes("call")) {
+    return `Ajay integrated Telnyx and Retell in the Rexpt platform — AI voice calls, call history tracking, minutes calculation, WebRTC dialer flows, automated ticket generation, and call forwarding setup for business clients.`;
   }
 
-  if (lower.includes("telnyx") || lower.includes("retell") || lower.includes("call") || lower.includes("telephony") || lower.includes("voice")) {
-    return `Ajay integrated Telnyx and Retell for AI voice telephony in the Rexpt platform — including call history tracking, minutes calculation, automated ticket generation, Telnyx WebRTC dialer flows, and call forwarding setup for customers.`;
-  }
-
+  // Google / Firebase / integrations
   if (lower.includes("google") || lower.includes("calendar") || lower.includes("firebase") || lower.includes("integration")) {
-    return `Ajay wired Google Calendar, Contacts, Maps, and OAuth into the Rexpt customer app, plus Firebase Cloud Messaging for push notifications — all production-live integrations at DesignersX.`;
+    return `Ajay wired Google Calendar, Contacts, Maps, and OAuth into Rexpt's customer app, plus Firebase Cloud Messaging for push notifications — all production-live at DesignersX.`;
   }
 
+  // Auth / security / JWT / RBAC
   if (lower.includes("security") || lower.includes("jwt") || lower.includes("rbac") || lower.includes("auth")) {
-    return `${society?.title}: ${society?.summary} Security approach: JWT authentication middleware, fine-grained RBAC, multi-role access — applied across multiple production projects with zero reported security incidents.`;
+    return `Ajay implemented JWT authentication and fine-grained RBAC across multiple projects — 7 user roles in Rexpt and a secure Society Management SaaS — with zero reported security incidents.`;
   }
 
-  if (lower.includes("skill") || lower.includes("stack") || lower.includes("tech") || lower.includes("know")) {
-    return `Ajay's stack: React.js, Next.js, Node.js, Express.js, REST APIs, MySQL, MongoDB, JWT/RBAC, Zustand, Socket.IO, Firebase, Telnyx, Retell, Google APIs, Material UI, Sequelize, Mongoose, Git — all used in production.`;
+  // Tech stack
+  if (lower.includes("skill") || lower.includes("stack") || lower.includes("tech") || lower.includes("know") || lower.includes("language")) {
+    return `Ajay's stack: React.js, Next.js, Node.js, Express.js, MySQL, MongoDB, JWT/RBAC, Zustand, Socket.IO, Firebase, Telnyx, Retell, Google APIs, Material UI, Sequelize, Mongoose — all used in production.`;
   }
 
-  if (lower.includes("contact") || lower.includes("email") || lower.includes("reach") || lower.includes("connect") || lower.includes("available") || lower.includes("phone") || lower.includes("number") || lower.includes("whatsapp") || lower.includes("call me") || lower.includes("mobile")) {
-    return `You can reach Ajay at ${profile?.email ?? "ajaysood294@gmail.com"} or call/WhatsApp him at +91-8054226467. He's actively available and open to new opportunities — use the contact form or reach out directly.`;
+  // Experience / where worked / company / organization / last org / DesignersX
+  if (lower.includes("experience") || lower.includes("work") || lower.includes("job") || lower.includes("company") || lower.includes("organiz") || lower.includes("designersx") || lower.includes("last")) {
+    return `Ajay worked at DesignersX Pvt Ltd in Mohali — first as MERN Stack Intern (Oct 2024–Mar 2025), then as Junior MERN Stack Developer (Apr 2025–Jun 2025). Before tech he spent 3 years as Logistics Coordinator at PCCS Logistics in New Delhi. He's now open to new opportunities.`;
   }
 
+  // Available / open / looking / freelance / contract
+  if (lower.includes("available") || lower.includes("open") || lower.includes("looking") || lower.includes("freelance") || lower.includes("contract") || lower.includes("opportunit")) {
+    return `Yes, Ajay is actively looking for new opportunities — full-time, contract, or freelance. Reach him at ajaysood294@gmail.com or WhatsApp +91-8054226467.`;
+  }
+
+  // Contact / reach / phone / WhatsApp / email
+  if (lower.includes("contact") || lower.includes("email") || lower.includes("reach") || lower.includes("connect") || lower.includes("phone") || lower.includes("whatsapp") || lower.includes("mobile") || lower.includes("number")) {
+    return `Reach Ajay at ajaysood294@gmail.com or WhatsApp +91-8054226467. He responds within a few hours.`;
+  }
+
+  // Book / meeting / interview / schedule
   if (lower.includes("book") || lower.includes("meeting") || lower.includes("interview") || lower.includes("schedule")) {
-    return `Ajay is open to interviews and calls. Best way to schedule: email him at ${profile?.email ?? "ajaysood294@gmail.com"} or fill the contact form — he typically responds within a few hours.`;
+    return `Ajay is open to interviews and calls — email ajaysood294@gmail.com or fill the contact form and he'll respond within a few hours.`;
   }
 
-  if (lower.includes("experience") || lower.includes("work") || lower.includes("job") || lower.includes("company")) {
-    return `Ajay has 1.5+ years at DesignersX Pvt Ltd, Mohali — Junior MERN Stack Developer (Apr 2025–present) and MERN Intern (Oct 2024–Mar 2025). Before tech, 3 years as Logistics Coordinator at PCCS Logistics, New Delhi.`;
+  // Awards / recognition / achievements / shield
+  if (lower.includes("award") || lower.includes("recognition") || lower.includes("achiev") || lower.includes("shield")) {
+    return `Ajay received three awards from DesignersX — a Recognition Award for outstanding contribution, a Team Achievement award, and the DSX Shield Award for excellence.`;
   }
 
-  return "Ajay is a MERN Stack Developer who built the Rexpt AI Receptionist SaaS — customer React apps, Next.js admin dashboards, Node.js APIs, Telnyx/Retell telephony, Google integrations, JWT/RBAC, Zustand, and Socket.IO. Ask me anything about his projects, stack, or availability.";
+  // Location
+  if (lower.includes("location") || lower.includes("where") || lower.includes("city") || lower.includes("chandigarh") || lower.includes("india")) {
+    return `Ajay is based in Chandigarh, India and is open to remote work or relocation.`;
+  }
+
+  return "Ajay is a MERN Stack Developer who built the Rexpt AI Receptionist SaaS at DesignersX — React, Next.js, Node.js, Telnyx telephony, Google integrations, JWT/RBAC, and real-time Socket.IO. He's currently open to new opportunities. Ask me anything!";
 }
 
 async function saveConversation(
