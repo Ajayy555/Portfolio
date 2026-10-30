@@ -193,7 +193,7 @@ function Nav() {
           <a className="text-sm text-white/50 transition hover:text-violet" href="/#achievements">Recognition</a>
           <a
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 px-3 py-1.5 text-xs font-medium text-white/55 transition hover:border-violet/50 hover:text-violet"
-            href="/Ajay_Resume_2026_v1.pdf"
+            href="/Ajay_Resume_2026.pdf"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -233,7 +233,7 @@ function Nav() {
               <a className="text-sm text-white/50 transition hover:text-violet" href="/#experience" onClick={() => setMobileOpen(false)}>Experience</a>
               <a className="text-sm text-white/50 transition hover:text-violet" href="/#stack" onClick={() => setMobileOpen(false)}>Stack</a>
               <a className="text-sm text-white/50 transition hover:text-violet" href="/#achievements" onClick={() => setMobileOpen(false)}>Recognition</a>
-              <a className="inline-flex items-center gap-1.5 text-sm text-white/50 transition hover:text-violet" href="/Ajay_Resume_2026_v1.pdf" target="_blank" rel="noopener noreferrer">
+              <a className="inline-flex items-center gap-1.5 text-sm text-white/50 transition hover:text-violet" href="/Ajay_Resume_2026.pdf" target="_blank" rel="noopener noreferrer">
                 <Download size={13} /> Resume PDF
               </a>
               <a className="inline-flex items-center gap-1.5 text-sm text-emerald" href="mailto:ajaysood.dev235@gmail.com">
@@ -879,7 +879,7 @@ function ContactSection({ email }: { email: string }) {
           </div>
           <div className="relative z-10 mt-6">
             <a
-              href="/Ajay_Resume_2026_v1.pdf"
+              href="/Ajay_Resume_2026.pdf"
               target="_blank"
               rel="noopener noreferrer"
               className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white transition-all hover:opacity-90"
