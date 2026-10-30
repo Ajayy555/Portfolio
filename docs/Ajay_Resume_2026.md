@@ -2,7 +2,7 @@
 
 ## **MERN Stack Developer | React.js, Next.js, Node.js, Express.js ,Mysql , MongoDb** 
 
-Chandigarh, India | +91-8054226467 / +91-6239043696 | ajaysood294@gmail.com | linkedin.com/in/ajay-sood-7b4637308 
+Chandigarh, India | +91-8054226467 / +91-6239043696 | ajaysood.dev235@gmail.com | linkedin.com/in/ajay-sood-7b4637308 
 
 ## **PROFESSIONAL SUMMARY** 
 

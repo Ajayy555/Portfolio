@@ -203,7 +203,7 @@ function Nav() {
           <a
             className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-emerald transition"
             style={{ background: "rgba(52,211,153,0.1)", border: "1px solid rgba(52,211,153,0.3)" }}
-            href="mailto:ajaysood294@gmail.com"
+            href="mailto:ajaysood.dev235@gmail.com"
           >
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald" />
             Available
@@ -236,7 +236,7 @@ function Nav() {
               <a className="inline-flex items-center gap-1.5 text-sm text-white/50 transition hover:text-violet" href="/Ajay_Resume_2026.pdf" target="_blank" rel="noopener noreferrer">
                 <Download size={13} /> Resume PDF
               </a>
-              <a className="inline-flex items-center gap-1.5 text-sm text-emerald" href="mailto:ajaysood294@gmail.com">
+              <a className="inline-flex items-center gap-1.5 text-sm text-emerald" href="mailto:ajaysood.dev235@gmail.com">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald" /> Available for hire
               </a>
             </div>
@@ -431,7 +431,7 @@ function PortfolioSections({ portfolio }: { portfolio: PortfolioPayload | null }
       <Skills skills={portfolio?.skills ?? []} />
       <Services services={portfolio?.services ?? []} />
       <AchievementGallery />
-      <ContactSection email={portfolio?.profile?.email ?? "ajaysood294@gmail.com"} />
+      <ContactSection email={portfolio?.profile?.email ?? "ajaysood.dev235@gmail.com"} />
     </div>
   );
 }
@@ -965,7 +965,7 @@ function Footer() {
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-white/25">Connect</p>
           <div className="mt-3 flex flex-col gap-2">
-            <a href="mailto:ajaysood294@gmail.com" className="text-xs text-white/45 transition hover:text-violet">ajaysood294@gmail.com</a>
+            <a href="mailto:ajaysood.dev235@gmail.com" className="text-xs text-white/45 transition hover:text-violet">ajaysood.dev235@gmail.com</a>
             <a href="https://wa.me/918054226467" className="text-xs text-white/45 transition hover:text-violet">WhatsApp</a>
             <a href="https://linkedin.com/in/ajay-sood-7b4637308" target="_blank" rel="noopener noreferrer" className="text-xs text-white/45 transition hover:text-violet">LinkedIn</a>
             <a href="https://github.com/Ajayy555" target="_blank" rel="noopener noreferrer" className="text-xs text-white/45 transition hover:text-violet">GitHub</a>

@@ -7,7 +7,7 @@ export const fallbackPortfolio: PortfolioPayload = {
     headline: "MERN-Stack Developer building AI-integrated web apps, SaaS platforms, and production-grade React/Node.js systems",
     bio: "Chandigarh-based MERN Stack Developer with 1.5+ years shipping production SaaS products. Built the Rexpt AI Receptionist multi-portal SaaS — spanning customer onboarding React apps, Next.js admin dashboards, backend Node.js/Express APIs, Telnyx/Retell telephony, and public widget scripts. Strong in JWT/RBAC, Zustand, Socket.IO, Google APIs, Firebase, MySQL, and MongoDB.",
     location: "Chandigarh, India",
-    email: "ajaysood294@gmail.com",
+    email: "ajaysood.dev235@gmail.com",
     avatar_url: null,
     social_links: {
       linkedin: "https://linkedin.com/in/ajay-sood-7b4637308",

@@ -3,7 +3,7 @@
 -- This seed is idempotent for projects/services by slug and replaces profile by email.
 
 delete from public.profiles
-where email = 'ajaysood294@gmail.com';
+where email = 'ajaysood.dev235@gmail.com';
 
 insert into public.profiles (
   display_name,
@@ -18,7 +18,7 @@ insert into public.profiles (
   'MERN Stack Developer building CRM dashboards, AI receptionist platforms, and realtime business systems',
   'Chandigarh-based MERN Stack Developer with 1.5+ years of professional product engineering experience at DesignersX. Works across React, Node.js, Express, REST APIs, JWT/RBAC, Socket.IO, Zustand, MongoDB, PostgreSQL, and MySQL, with a strong record of shipping admin dashboards, AI workflow panels, and secure multi-role SaaS features.',
   'Chandigarh, India',
-  'ajaysood294@gmail.com',
+  'ajaysood.dev235@gmail.com',
   '+91-8054226467',
   jsonb_build_object(
     'linkedin', 'https://linkedin.com/in/ajay-sood-7b4637308',

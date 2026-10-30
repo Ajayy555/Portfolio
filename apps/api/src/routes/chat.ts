@@ -64,7 +64,7 @@ async function tryGroqReply(message: string, fallbackReply: string) {
           {
             role: "system",
             content:
-              "You are Ajay's portfolio AI assistant. Answer ONLY from the resume facts below. Be concise and persuasive — like a confident recruiter pitching Ajay. CRITICAL: Keep every reply to 1-2 short sentences maximum. No bullet points. No markdown. Voice-friendly plain text only. If asked for contact details, give: email ajaysood294@gmail.com or WhatsApp +91-8054226467."
+              "You are Ajay's portfolio AI assistant. Answer ONLY from the resume facts below. Be concise and persuasive — like a confident recruiter pitching Ajay. CRITICAL: Keep every reply to 1-2 short sentences maximum. No bullet points. No markdown. Voice-friendly plain text only. If asked for contact details, give: email ajaysood.dev235@gmail.com or WhatsApp +91-8054226467."
           },
           {
             role: "user",
@@ -131,7 +131,7 @@ TECH STACK:
 ACHIEVEMENTS: Received Recognition Award, Team Achievement award, and DSX Shield Award from DesignersX.
 
 CONTACT:
-- Email: ajaysood294@gmail.com
+- Email: ajaysood.dev235@gmail.com
 - WhatsApp/Phone: +91-8054226467
 - Secondary: +91-6239043696
 - LinkedIn: linkedin.com/in/ajay-sood-7b4637308
@@ -189,17 +189,17 @@ function buildResumeAwareReply(message: string) {
 
   // Available / open / looking / freelance / contract
   if (lower.includes("available") || lower.includes("open") || lower.includes("looking") || lower.includes("freelance") || lower.includes("contract") || lower.includes("opportunit")) {
-    return `Yes, Ajay is actively looking for new opportunities — full-time, contract, or freelance. Reach him at ajaysood294@gmail.com or WhatsApp +91-8054226467.`;
+    return `Yes, Ajay is actively looking for new opportunities — full-time, contract, or freelance. Reach him at ajaysood.dev235@gmail.com or WhatsApp +91-8054226467.`;
   }
 
   // Contact / reach / phone / WhatsApp / email
   if (lower.includes("contact") || lower.includes("email") || lower.includes("reach") || lower.includes("connect") || lower.includes("phone") || lower.includes("whatsapp") || lower.includes("mobile") || lower.includes("number")) {
-    return `Reach Ajay at ajaysood294@gmail.com or WhatsApp +91-8054226467. He responds within a few hours.`;
+    return `Reach Ajay at ajaysood.dev235@gmail.com or WhatsApp +91-8054226467. He responds within a few hours.`;
   }
 
   // Book / meeting / interview / schedule
   if (lower.includes("book") || lower.includes("meeting") || lower.includes("interview") || lower.includes("schedule")) {
-    return `Ajay is open to interviews and calls — email ajaysood294@gmail.com or fill the contact form and he'll respond within a few hours.`;
+    return `Ajay is open to interviews and calls — email ajaysood.dev235@gmail.com or fill the contact form and he'll respond within a few hours.`;
   }
 
   // Awards / recognition / achievements / shield
