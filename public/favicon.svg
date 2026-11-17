@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="50%" stop-color="#6366f1" />
+      <stop offset="100%" stop-color="#7c3aed" />
+    </linearGradient>
+    <linearGradient id="textGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#e0e7ff" />
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.3" />
+    </filter>
+  </defs>
+
+  <!-- Background rounded squircle -->
+  <rect width="64" height="64" rx="16" fill="url(#bgGrad)" filter="url(#glow)" />
+  
+  <!-- Subtle border overlay -->
+  <rect width="62" height="62" x="1" y="1" rx="15" fill="none" stroke="#ffffff" stroke-width="1" stroke-opacity="0.25" />
+
+  <!-- Monogram AS -->
+  <text 
+    x="32" 
+    y="39" 
+    font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" 
+    font-weight="900" 
+    font-size="25" 
+    letter-spacing="-1.5"
+    fill="url(#textGrad)" 
+    text-anchor="middle"
+    dominant-baseline="central">
+    AS
+  </text>
+
+  <!-- Online indicator pulse dot -->
+  <circle cx="51" cy="13" r="4.5" fill="#10b981" />
+  <circle cx="51" cy="13" r="2.5" fill="#ffffff" />
+</svg>
