@@ -1,4 +1,4 @@
-# Ajay Sood — Modern Minimalist AI Portfolio (V2)
+# Ajay  — Modern Minimalist AI Portfolio (V2)
 
 A blazing-fast, recruiter-first modern portfolio designed with an ultra-clean studio aesthetic featuring an embedded **Voice & Text AI Representative**.
 

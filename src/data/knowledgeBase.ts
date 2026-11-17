@@ -16,14 +16,14 @@ export const KNOWLEDGE_BASE: KnowledgeChunk[] = [
       "who is ajay", "about ajay", "profile", "summary", "introduce", "intro", "bio", 
       "background", "overview", "candidate", "developer", "experience"
     ],
-    summary: "Ajay Sood is a MERN Stack Developer with 1.5+ years of hands-on production experience building commercial SaaS.",
-    detailedText: `Ajay Sood — MERN Stack Developer
+    summary: "Ajay  is a MERN Stack Developer with 1.5+ years of hands-on production experience building commercial SaaS.",
+    detailedText: `Ajay  — MERN Stack Developer
 • Experience: 1.5+ years of hands-on production experience (1 year as Junior MERN Developer + 6-month paid internship at DesignersX).
 • Core Focus: Building production-grade SaaS platforms, AI voice receptionist systems, and high-performance React/Node.js web applications.
 • Location: Chandigarh / Mohali, India.
 • Key Specializations: Role-Based Access Control (RBAC), JWT authentication, RESTful API architecture, real-time bi-directional events (Socket.IO), telephony APIs (Telnyx, Twilio), and Zustand client-side caching.
 • Immediate Joiner: 0-day notice period. Open to Remote worldwide or on-site relocation.`,
-    spokenAnswer: "Ajay Sood is a Chandigarh-based MERN Stack Developer with 1.5+ years of production experience at DesignersX, building AI receptionist platforms, multi-tenant CRMs, and real-time React/Node apps.",
+    spokenAnswer: "Ajay  is a Chandigarh-based MERN Stack Developer with 1.5+ years of production experience at DesignersX, building AI receptionist platforms, multi-tenant CRMs, and real-time React/Node apps.",
   },
 
   // 2. Compensation, Last CTC & Expected Salary
@@ -315,24 +315,28 @@ export const KNOWLEDGE_BASE: KnowledgeChunk[] = [
     spokenAnswer: "Ajay uses MongoDB for dynamic agent knowledge bases and call logs, and MySQL for relational business structures, billing records, and permissions.",
   },
 
-  // 18. DesignersX Tenure & Honors
+  // 18. DesignersX Tenure, Industrial Training & Honors
   {
     id: "designersx-tenure-awards",
-    topic: "DesignersX Tenure & Excellence Awards",
+    topic: "Work Experience, Industrial Training & Excellence Awards",
     keywords: [
-      "designersx", "awards", "recognition", "shield", "achievement", "company", 
+      "designersx", "web paint", "web paint technology", "industrial training", "training",
+      "awards", "recognition", "shield", "achievement", "company", 
       "honors", "work experience", "tenure"
     ],
-    summary: "1.5+ years at DesignersX (Apr 2025 - Jun 2026, Oct 2024 - Mar 2025 intern). Won 3 awards: Outstanding Contribution, Shield of Excellence, and Team Milestone.",
-    detailedText: `Tenure at DesignersX Pvt Ltd, Mohali:
-• Roles:
+    summary: "1.5+ years at DesignersX (Apr 2025 - Jun 2026, Oct 2024 - Mar 2025 intern) plus MERN Stack Industrial Training at Web Paint Technology (Aug 2024 - Sep 2024). Won 3 awards at DesignersX.",
+    detailedText: `Work Experience & Training History:
+• DesignersX Pvt Ltd, Mohali:
   - Junior MERN Stack Developer (Apr 2025 – Jun 2026)
   - MERN Stack Developer Intern (Oct 2024 – Mar 2025)
-• Key Honors & Awards Won:
+• Web Paint Technology, Mohali:
+  - MERN Stack Industrial Training (Aug 2024 – Sep 2024)
+  - Completed formal hands-on MERN stack training covering MongoDB, Express.js, React.js, and Node.js, building the foundation for full-stack software development.
+• Key Honors & Awards Won at DesignersX:
   1. Outstanding Contribution Award: Recognized for resolving critical CRM UI flickering and delivering the Rexpt onboarding flow ahead of schedule.
   2. DSX Shield of Excellence: Awarded for architectural leadership in telephony webhook pipelines.
   3. Team Milestone Achievement: Honored for successful delivery of the multi-portal partner SaaS ecosystem.`,
-    spokenAnswer: "At DesignersX in Mohali, Ajay completed an 18-month tenure across full-stack projects and won 3 excellence awards, including the DSX Shield of Excellence.",
+    spokenAnswer: "Ajay started with formal MERN Stack industrial training at Web Paint Technology in Mohali, followed by an 18-month tenure at DesignersX where he shipped commercial SaaS products and won 3 excellence awards.",
   },
 
   // 19. Availability, Notice Period & Relocation
@@ -363,7 +367,7 @@ export const KNOWLEDGE_BASE: KnowledgeChunk[] = [
       "give me a chance", "bet on me", "trial task", "coding challenge"
     ],
     summary: "High agency, fast execution, performance mindset, and welcomes trial coding tasks to prove value.",
-    detailedText: `Why Bet on Ajay Sood:
+    detailedText: `Why Bet on Ajay :
 1. High Agency & Ownership: Doesn't wait for hand-holding. Takes features from Figma napkin sketches to live deployed code.
 2. Fast Learner: Mastered Telnyx, Twilio, WebSockets, and Retell AI voice pipelines independently on commercial deadlines.
 3. Performance Obsessed: Proactively identifies re-renders, slow database queries, and redundant network calls before users notice.
@@ -371,3 +375,4 @@ export const KNOWLEDGE_BASE: KnowledgeChunk[] = [
     spokenAnswer: "Ajay brings high agency and fast execution. He takes full ownership of features, learns new tech rapidly, and welcomes trial coding tasks to prove his impact.",
   },
 ];
+// 
