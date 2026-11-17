@@ -60,7 +60,7 @@ export function Footer({ onNavigateAdmin }: { onNavigateAdmin?: () => void }) {
         </div>
 
         <div className="mt-8 pt-8 border-t border-slate-200/70 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <p>© {new Date().getFullYear()} Ajay Sood. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Ajay . All rights reserved.</p>
           <div className="flex items-center gap-4">
             <p className="flex items-center gap-1">
               Built with React, TypeScript &amp; Tailwind CSS • Vercel Ready

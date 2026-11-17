@@ -322,7 +322,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
       return;
     }
     let txt = `====================================================\n`;
-    txt += `AJAY SOOD • AI VOICE & CHAT CONVERSATION LOGS\n`;
+    txt += `AJAY • AI VOICE & CHAT CONVERSATION LOGS\n`;
     txt += `Generated: ${new Date().toLocaleString()}\n`;
     txt += `====================================================\n\n`;
 
@@ -461,7 +461,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
 
         {/* Footer info */}
         <div className="text-center text-xs text-slate-500">
-          Portfolio V2 • Built for Ajay Sood
+          Portfolio V2 • Built for Ajay 
         </div>
       </div>
     );
@@ -490,7 +490,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-sm text-white tracking-tight">
-                  Ajay Sood • Executive Admin
+                  Ajay • Executive Admin
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                   Live

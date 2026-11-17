@@ -41,7 +41,7 @@ export interface Award {
 
 export const portfolioData = {
   profile: {
-    name: "Ajay Sood",
+    name: "Ajay ",
     role: "MERN Stack Developer",
     tagline: "Engineering production SaaS, AI voice receptionist architectures, and high-performance React/Node.js web systems.",
     bio: "Chandigarh-based MERN Stack Developer with 1.5+ years of production experience at DesignersX. Shipped enterprise SaaS platforms including the Rexpt AI Receptionist ecosystem, multi-portal partner dashboards, and real-time React/Node.js systems with Telnyx telephony, Firebase, and Google APIs.",
@@ -229,6 +229,23 @@ export const portfolioData = {
         "Supported and optimized MySQL database queries for Foodeus, a Madrid-based food delivery application, accelerating menu retrieval by 40%.",
       ],
       technologies: ["React.js", "Node.js", "Express.js", "MongoDB", "MySQL", "JWT", "RBAC", "REST APIs"],
+    },
+    {
+      id: "web-paint-training",
+      company: "Web Paint Technology",
+      role: "MERN Stack Industrial Training",
+      location: "Mohali, India",
+      start_date: "Aug 2024",
+      end_date: "Sep 2024",
+      is_current: false,
+      type: "Industrial Training",
+      summary: "Completed formal industrial training in full-stack MERN development, building a strong practical foundation across MongoDB, Express.js, React.js, and Node.js.",
+      highlights: [
+        "Completed intensive hands-on MERN stack training covering MongoDB, Express.js, React.js, and Node.js.",
+        "Built end-to-end CRUD applications, RESTful APIs, and responsive frontend components using modern JavaScript (ES6+).",
+        "Established production coding practices, Git workflows, and component architecture foundations before transitioning into commercial SaaS development.",
+      ],
+      technologies: ["MongoDB", "Express.js", "React.js", "Node.js", "JavaScript ES6+", "REST APIs", "HTML5", "CSS3", "Git"],
     },
   ] as Experience[],
 
