@@ -375,3 +375,4 @@ export const KNOWLEDGE_BASE: KnowledgeChunk[] = [
     spokenAnswer: "Ajay brings high agency and fast execution. He takes full ownership of features, learns new tech rapidly, and welcomes trial coding tasks to prove his impact.",
   },
 ];
+// 
