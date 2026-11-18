@@ -280,6 +280,9 @@ export function VoiceAssistant({
         existingSameIpSession.preview = userText;
         existingSameIpSession.lastActive = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         existingSameIpSession.location = visitor.location || existingSameIpSession.location;
+        existingSameIpSession.city = visitor.city || existingSameIpSession.city;
+        existingSameIpSession.region = visitor.region || existingSameIpSession.region;
+        existingSameIpSession.country = visitor.country || existingSameIpSession.country;
         existingSameIpSession.isp = visitor.isp || existingSameIpSession.isp;
         existingSameIpSession.postal = visitor.postal || existingSameIpSession.postal;
         existingSameIpSession.timezone = visitor.timezone || existingSameIpSession.timezone;
@@ -290,6 +293,9 @@ export function VoiceAssistant({
           id: Date.now().toString(),
           ip: visitor.ip,
           location: visitor.location,
+          city: visitor.city,
+          region: visitor.region,
+          country: visitor.country,
           isp: visitor.isp,
           postal: visitor.postal,
           timezone: visitor.timezone,

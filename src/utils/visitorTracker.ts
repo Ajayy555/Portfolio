@@ -30,10 +30,46 @@ export interface StoredVisitRecord {
 }
 
 export const VISITS_STORAGE_KEY = "portfolio_visits_v2";
-const SESSION_CACHE_KEY = "portfolio_visitor_cache_v2";
+const SESSION_CACHE_KEY = "portfolio_visitor_cache_v3";
 
 let cachedVisitorInfo: VisitorInfo | null = null;
 let visitRecordedThisLoad = false;
+
+export function parseLocationParts(target: {
+  city?: string;
+  region?: string;
+  country?: string;
+  location?: string;
+}): { city?: string; state?: string; country?: string } {
+  if (target.city || target.region || target.country) {
+    return {
+      city: target.city,
+      state: target.region,
+      country: target.country,
+    };
+  }
+  const raw = (target.location || "").trim();
+  if (
+    !raw ||
+    raw === "Location by IP" ||
+    raw === "Location unavailable" ||
+    raw === "Local Device / Network" ||
+    raw === "Unknown Location"
+  ) {
+    return {};
+  }
+  const parts = raw
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length >= 3) {
+    return { city: parts[0], state: parts[1], country: parts[2] };
+  }
+  if (parts.length === 2) {
+    return { city: parts[0], country: parts[1] };
+  }
+  return { country: parts[0] };
+}
 
 export function buildMapLinks(target: { location?: string; lat?: number; lon?: number }) {
   const hasCoords =
@@ -193,27 +229,7 @@ export async function getVisitorInfo(): Promise<VisitorInfo> {
     // sessionStorage might be restricted
   }
 
-  // Attempt 1: ipwho.is (Free, fast HTTPS, no API key, rich geo + ISP + coords)
-  const ipwho = await fetchJsonWithTimeout("https://ipwho.is/", 3000);
-  if (ipwho && ipwho.success !== false && ipwho.ip) {
-    const loc =
-      [ipwho.city, ipwho.region, ipwho.country].filter(Boolean).join(", ") ||
-      "Unknown Location";
-    return cacheVisitor({
-      ip: ipwho.ip,
-      location: loc,
-      city: ipwho.city || undefined,
-      region: ipwho.region || undefined,
-      country: ipwho.country || undefined,
-      postal: ipwho.postal || undefined,
-      isp: ipwho.connection?.isp || ipwho.connection?.org || undefined,
-      timezone: ipwho.timezone?.id || undefined,
-      lat: typeof ipwho.latitude === "number" ? ipwho.latitude : undefined,
-      lon: typeof ipwho.longitude === "number" ? ipwho.longitude : undefined,
-    });
-  }
-
-  // Attempt 2: ipapi.co (Free HTTPS fallback with City, Region, Country, Org, Coords)
+  // Attempt 1: ipapi.co (MaxMind GeoIP2 — typically better Indian city accuracy)
   const ipapi = await fetchJsonWithTimeout("https://ipapi.co/json/", 3000);
   if (ipapi && ipapi.ip && !ipapi.error) {
     const loc =
@@ -230,6 +246,26 @@ export async function getVisitorInfo(): Promise<VisitorInfo> {
       timezone: ipapi.timezone || undefined,
       lat: typeof ipapi.latitude === "number" ? ipapi.latitude : undefined,
       lon: typeof ipapi.longitude === "number" ? ipapi.longitude : undefined,
+    });
+  }
+
+  // Attempt 2: ipwho.is (Free, fast HTTPS fallback with rich geo + ISP + coords)
+  const ipwho = await fetchJsonWithTimeout("https://ipwho.is/", 3000);
+  if (ipwho && ipwho.success !== false && ipwho.ip) {
+    const loc =
+      [ipwho.city, ipwho.region, ipwho.country].filter(Boolean).join(", ") ||
+      "Unknown Location";
+    return cacheVisitor({
+      ip: ipwho.ip,
+      location: loc,
+      city: ipwho.city || undefined,
+      region: ipwho.region || undefined,
+      country: ipwho.country || undefined,
+      postal: ipwho.postal || undefined,
+      isp: ipwho.connection?.isp || ipwho.connection?.org || undefined,
+      timezone: ipwho.timezone?.id || undefined,
+      lat: typeof ipwho.latitude === "number" ? ipwho.latitude : undefined,
+      lon: typeof ipwho.longitude === "number" ? ipwho.longitude : undefined,
     });
   }
 
