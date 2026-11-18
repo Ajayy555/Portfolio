@@ -34,6 +34,7 @@ import {
   VISITS_STORAGE_KEY,
   getStoredVisits,
   buildMapLinks,
+  parseLocationParts,
 } from "@/utils/visitorTracker";
 
 export interface StoredLead {
@@ -44,6 +45,9 @@ export interface StoredLead {
   date: string;
   ip?: string;
   location?: string;
+  city?: string;
+  region?: string;
+  country?: string;
   isp?: string;
   postal?: string;
   timezone?: string;
@@ -63,6 +67,9 @@ export interface StoredChatSession {
   date: string;
   ip?: string;
   location?: string;
+  city?: string;
+  region?: string;
+  country?: string;
   isp?: string;
   postal?: string;
   timezone?: string;
@@ -393,6 +400,9 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
       string,
       {
         location: string;
+        city?: string;
+        region?: string;
+        country?: string;
         isp?: string;
         postal?: string;
         timezone?: string;
@@ -406,6 +416,9 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     if (!acc[ipKey]) {
       acc[ipKey] = {
         location: chat.location || "Unknown Location",
+        city: chat.city,
+        region: chat.region,
+        country: chat.country,
         isp: chat.isp,
         postal: chat.postal,
         timezone: chat.timezone,
@@ -414,6 +427,9 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
         sessions: [],
       };
     } else {
+      if (!acc[ipKey].city && chat.city) acc[ipKey].city = chat.city;
+      if (!acc[ipKey].region && chat.region) acc[ipKey].region = chat.region;
+      if (!acc[ipKey].country && chat.country) acc[ipKey].country = chat.country;
       if (!acc[ipKey].lat && chat.lat !== undefined) acc[ipKey].lat = chat.lat;
       if (!acc[ipKey].lon && chat.lon !== undefined) acc[ipKey].lon = chat.lon;
       if (!acc[ipKey].isp && chat.isp) acc[ipKey].isp = chat.isp;
@@ -845,6 +861,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             ) : (
               visits.map((visit) => {
                 const isExpanded = expandedVisitIp === visit.ip;
+                const locParts = parseLocationParts(visit);
                 return (
                   <div
                     key={visit.ip}
@@ -852,27 +869,21 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                   >
                     <div
                       onClick={() => setExpandedVisitIp(isExpanded ? null : visit.ip)}
-                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer hover:bg-slate-800/40 transition"
+                      className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-pointer hover:bg-slate-800/40 transition"
                     >
-                      <div className="flex items-start sm:items-center gap-3.5">
-                        <div className="w-11 h-11 rounded-xl bg-emerald-950/80 border border-emerald-800/60 text-emerald-400 flex items-center justify-center shrink-0">
+                      <div className="flex items-start gap-3.5 flex-1">
+                        <div className="w-11 h-11 rounded-xl bg-emerald-950/80 border border-emerald-800/60 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                           <Globe size={20} />
                         </div>
-                        <div>
+                        <div className="space-y-2 flex-1">
+                          {/* Row 1: IP + Visit Count + Map Button */}
                           <div className="flex items-center gap-2.5 flex-wrap">
                             <span className="font-mono font-bold text-sm sm:text-base text-white">
-                              {visit.ip}
+                              IP: {visit.ip}
                             </span>
                             <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                               {visit.visitCount} {visit.visitCount === 1 ? "Visit" : "Visits"}
                             </span>
-                            {visit.postal && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-400 border border-slate-700">
-                                PIN: {visit.postal}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2.5 flex-wrap mt-1.5 text-xs text-slate-400">
                             <button
                               type="button"
                               onClick={(e) =>
@@ -888,17 +899,58 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                                   sourceLabel: "Visit Count Log",
                                 })
                               }
-                              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/70 text-blue-300 border border-blue-800/70 font-semibold transition"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/40 text-[11px] font-bold transition"
                               title="Click to open interactive Map View"
                             >
-                              <MapPin size={12} className="text-blue-400" />
-                              <span>{visit.location}</span>
-                              <Map size={11} className="opacity-80" />
+                              <Map size={11} />
+                              <span>Map View</span>
                             </button>
+                          </div>
+
+                          {/* Row 2: Explicit City / State / Country / PIN pills right on the card */}
+                          <div className="flex items-center gap-2 flex-wrap text-xs">
+                            {locParts.city && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-800 text-slate-200 font-medium">
+                                <MapPin size={11} className="text-blue-400" />
+                                <span className="text-slate-500">City:</span>
+                                <span className="font-semibold text-white">{locParts.city}</span>
+                              </span>
+                            )}
+                            {locParts.state && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-800 text-slate-200 font-medium">
+                                <span className="text-slate-500">State:</span>
+                                <span className="font-semibold text-white">{locParts.state}</span>
+                              </span>
+                            )}
+                            {locParts.country && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-800 text-slate-200 font-medium">
+                                <span className="text-slate-500">Country:</span>
+                                <span className="font-semibold text-white">{locParts.country}</span>
+                              </span>
+                            )}
+                            {!locParts.city && !locParts.state && !locParts.country && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-800 text-slate-300">
+                                <MapPin size={11} className="text-blue-400" />
+                                <span>{visit.location}</span>
+                              </span>
+                            )}
+                            {visit.postal && (
+                              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-slate-300">
+                                <span className="text-slate-500">PIN:</span> {visit.postal}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Row 3: ISP & Device */}
+                          <div className="flex items-center gap-3 flex-wrap text-[11px] text-slate-400">
                             {visit.isp && (
-                              <span className="inline-flex items-center gap-1 text-slate-400">
+                              <span
+                                className="inline-flex items-center gap-1 text-amber-300/90"
+                                title="IP geolocation reflects ISP routing gateway"
+                              >
                                 <Wifi size={12} className="text-amber-400" />
                                 <span>{visit.isp}</span>
+                                <span className="text-[10px] text-slate-500">(ISP Approx.)</span>
                               </span>
                             )}
                             {visit.device && (
@@ -911,8 +963,8 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-5 text-xs">
-                        <div className="text-left sm:text-right font-mono space-y-0.5">
+                      <div className="flex items-center justify-between lg:justify-end gap-5 text-xs shrink-0">
+                        <div className="text-left lg:text-right font-mono space-y-0.5">
                           <div className="text-slate-300">
                             <span className="text-slate-500">Last:</span> {visit.lastVisit}
                           </div>
@@ -994,12 +1046,14 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                 <p className="text-xs mt-1">Submitted messages via the contact form will appear here.</p>
               </div>
             ) : (
-              leads.map((lead) => (
+              leads.map((lead) => {
+                const leadLoc = parseLocationParts(lead);
+                return (
                 <div
                   key={lead.id}
                   className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition flex flex-col md:flex-row md:items-start justify-between gap-5"
                 >
-                  <div className="flex-1 space-y-2">
+                  <div className="flex-1 space-y-2.5">
                     <div className="flex items-center gap-3 flex-wrap">
                       <h3 className="font-bold text-base text-white">{lead.name}</h3>
                       <a
@@ -1010,9 +1064,36 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                         <span>{lead.email}</span>
                       </a>
                       <span className="text-[11px] text-slate-500 font-mono">{lead.date}</span>
+                    </div>
 
-                      {/* IP & Location Tag (Clickable for Map View) */}
-                      {lead.ip && (
+                    {/* Explicit IP, City, State, Country & Map View row */}
+                    {(lead.ip || lead.location) && (
+                      <div className="flex items-center gap-2 flex-wrap text-[11px]">
+                        {lead.ip && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-mono bg-slate-800 text-blue-300 border border-slate-700">
+                            <Globe size={10} className="text-blue-400" />
+                            <span>{lead.ip}</span>
+                          </span>
+                        )}
+                        {leadLoc.city && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300">
+                            <MapPin size={10} className="text-emerald-400" />
+                            <span className="text-slate-500">City:</span>
+                            <span className="font-semibold text-white">{leadLoc.city}</span>
+                          </span>
+                        )}
+                        {leadLoc.state && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300">
+                            <span className="text-slate-500">State:</span>
+                            <span className="font-semibold text-white">{leadLoc.state}</span>
+                          </span>
+                        )}
+                        {leadLoc.country && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300">
+                            <span className="text-slate-500">Country:</span>
+                            <span className="font-semibold text-white">{leadLoc.country}</span>
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={(e) =>
@@ -1027,22 +1108,14 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                               sourceLabel: `Inquiry from ${lead.name}`,
                             })
                           }
-                          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-slate-800 hover:bg-blue-950/70 text-slate-300 hover:text-blue-300 border border-slate-700 hover:border-blue-700 transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/40 font-bold transition"
                           title="Click to view location on Map"
                         >
-                          <Globe size={11} className="text-blue-400" />
-                          <span>{lead.ip}</span>
-                          {lead.location && (
-                            <>
-                              <span>•</span>
-                              <MapPin size={10} className="text-emerald-400" />
-                              <span>{lead.location}</span>
-                            </>
-                          )}
-                          <Map size={10} className="text-blue-400 opacity-80" />
+                          <Map size={10} />
+                          <span>Map View</span>
                         </button>
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     <p className="text-sm text-slate-300 bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 leading-relaxed font-normal whitespace-pre-wrap">
                       {lead.message}
@@ -1071,7 +1144,8 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                     </button>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         )}
@@ -1091,22 +1165,22 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
               </div>
             ) : groupByIp ? (
               /* Grouped by IP View */
-              Object.entries(groupedByIp).map(([ip, group]) => (
+              Object.entries(groupedByIp).map(([ip, group]) => {
+                const groupLoc = parseLocationParts(group);
+                return (
                 <div key={ip} className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden mb-4">
                   {/* IP Group Header */}
                   <div className="p-5 bg-gradient-to-r from-slate-900 to-slate-800/80 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-blue-950 border border-blue-800/60 text-blue-400 flex items-center justify-center">
+                    <div className="flex items-start sm:items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-blue-950 border border-blue-800/60 text-blue-400 flex items-center justify-center shrink-0">
                         <Globe size={18} />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-sm text-white">Visitor IP: {ip}</span>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-bold text-sm text-white">IP: {ip}</span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30">
                             {group.sessions.length} {group.sessions.length === 1 ? "Session" : "Sessions"}
                           </span>
-                        </div>
-                        <div className="flex items-center gap-2.5 flex-wrap mt-1">
                           <button
                             type="button"
                             onClick={(e) =>
@@ -1121,15 +1195,41 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                                 sourceLabel: "Voice AI Transcript (IP Group)",
                               })
                             }
-                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/70 text-blue-300 border border-blue-800/70 text-xs font-semibold transition"
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/40 text-[10px] font-bold transition"
                             title="Click to open Map View"
                           >
-                            <MapPin size={11} className="text-emerald-400" />
-                            <span>{group.location}</span>
-                            <Map size={11} className="text-blue-400" />
+                            <Map size={10} />
+                            <span>Map View</span>
                           </button>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap text-[11px]">
+                          {groupLoc.city && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300">
+                              <MapPin size={10} className="text-emerald-400" />
+                              <span className="text-slate-500">City:</span>
+                              <span className="font-semibold text-white">{groupLoc.city}</span>
+                            </span>
+                          )}
+                          {groupLoc.state && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300">
+                              <span className="text-slate-500">State:</span>
+                              <span className="font-semibold text-white">{groupLoc.state}</span>
+                            </span>
+                          )}
+                          {groupLoc.country && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300">
+                              <span className="text-slate-500">Country:</span>
+                              <span className="font-semibold text-white">{groupLoc.country}</span>
+                            </span>
+                          )}
+                          {!groupLoc.city && !groupLoc.state && !groupLoc.country && (
+                            <span className="text-slate-400 inline-flex items-center gap-1">
+                              <MapPin size={10} className="text-emerald-400" />
+                              <span>{group.location}</span>
+                            </span>
+                          )}
                           {group.isp && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                            <span className="inline-flex items-center gap-1 text-amber-300/90">
                               <Wifi size={11} className="text-amber-400" />
                               <span>{group.isp}</span>
                             </span>
@@ -1225,11 +1325,13 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                     })}
                   </div>
                 </div>
-              ))
+                );
+              })
             ) : (
               /* All Sessions Chronological View */
               chats.map((session, index) => {
                 const isExpanded = expandedChatId === session.id || index === 0;
+                const sessionLoc = parseLocationParts(session);
                 return (
                   <div
                     key={session.id}
@@ -1238,13 +1340,13 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                     {/* Session Header */}
                     <div
                       onClick={() => setExpandedChatId(isExpanded ? null : session.id)}
-                      className="px-6 py-4 bg-slate-900 flex items-center justify-between cursor-pointer hover:bg-slate-800/80 transition"
+                      className="px-6 py-4 bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-slate-800/80 transition"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-brand-950 border border-brand-800/60 flex items-center justify-center text-brand-400">
+                      <div className="flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-xl bg-brand-950 border border-brand-800/60 flex items-center justify-center text-brand-400 shrink-0 mt-0.5">
                           <Bot size={16} />
                         </div>
-                        <div>
+                        <div className="space-y-1.5">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-bold text-sm text-white">
                               Session #{chats.length - index}
@@ -1253,6 +1355,12 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                               {session.date}
                             </span>
                             {session.ip && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-blue-300 border border-slate-700">
+                                <Globe size={10} className="text-blue-400" />
+                                <span>{session.ip}</span>
+                              </span>
+                            )}
+                            {(session.ip || session.location) && (
                               <button
                                 type="button"
                                 onClick={(e) =>
@@ -1267,22 +1375,53 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                                     sourceLabel: `Voice AI Transcript #${chats.length - index}`,
                                   })
                                 }
-                                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 hover:bg-blue-950/70 text-blue-400 hover:text-blue-300 border border-slate-700 hover:border-blue-700 transition"
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/40 transition"
                                 title="Click to open Location on Map"
                               >
-                                <Globe size={10} />
-                                <span>{session.ip}</span>
-                                {session.location && (
-                                  <>
-                                    <MapPin size={10} className="text-emerald-400" />
-                                    <span className="text-slate-300">{session.location}</span>
-                                  </>
-                                )}
-                                <Map size={10} className="opacity-80" />
+                                <Map size={10} />
+                                <span>Map View</span>
                               </button>
                             )}
                           </div>
-                          <p className="text-xs text-slate-400 truncate max-w-md mt-0.5">
+
+                          {/* Explicit City / State / Country / ISP outside on the transcript card */}
+                          {(sessionLoc.city || sessionLoc.state || sessionLoc.country || session.location || session.isp) && (
+                            <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                              {sessionLoc.city && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300">
+                                  <MapPin size={10} className="text-emerald-400" />
+                                  <span className="text-slate-500">City:</span>
+                                  <span className="font-semibold text-white">{sessionLoc.city}</span>
+                                </span>
+                              )}
+                              {sessionLoc.state && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300">
+                                  <span className="text-slate-500">State:</span>
+                                  <span className="font-semibold text-white">{sessionLoc.state}</span>
+                                </span>
+                              )}
+                              {sessionLoc.country && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300">
+                                  <span className="text-slate-500">Country:</span>
+                                  <span className="font-semibold text-white">{sessionLoc.country}</span>
+                                </span>
+                              )}
+                              {!sessionLoc.city && !sessionLoc.state && !sessionLoc.country && session.location && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300">
+                                  <MapPin size={10} className="text-emerald-400" />
+                                  <span>{session.location}</span>
+                                </span>
+                              )}
+                              {session.isp && (
+                                <span className="inline-flex items-center gap-1 text-amber-300/90 ml-1">
+                                  <Wifi size={10} className="text-amber-400" />
+                                  <span>{session.isp}</span>
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          <p className="text-xs text-slate-400 truncate max-w-md">
                             &quot;{session.preview}&quot;
                           </p>
                         </div>
