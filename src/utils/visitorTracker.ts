@@ -1,3 +1,5 @@
+import { postVisitToCloud } from "./portfolioApi";
+
 export interface VisitorInfo {
   ip: string;
   location: string;
@@ -189,6 +191,10 @@ export async function recordPortfolioVisit(): Promise<StoredVisitRecord | null> 
     }
 
     localStorage.setItem(VISITS_STORAGE_KEY, JSON.stringify(existing));
+
+    // Also persist globally to Upstash Redis via /api/portfolio (works across all browsers/devices)
+    postVisitToCloud(info, device).catch(() => {});
+
     return updatedRecord;
   } catch {
     return null;

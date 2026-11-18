@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { portfolioData } from "@/data/portfolio";
 import { getVisitorInfo } from "@/utils/visitorTracker";
+import { postChatToCloud } from "@/utils/portfolioApi";
 import { queryKnowledgeEngine } from "@/utils/aiEngine";
 
 interface Message {
@@ -308,6 +309,9 @@ export function VoiceAssistant({
         sessions.unshift(freshSession);
       }
       localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(sessions));
+
+      // Persist globally to Upstash Redis via /api/portfolio
+      postChatToCloud(userText, assistantReply, visitor).catch(() => {});
     } catch (e) {
       console.error("Failed to store chat session:", e);
     }
