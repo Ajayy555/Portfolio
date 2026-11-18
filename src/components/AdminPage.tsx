@@ -36,6 +36,10 @@ import {
   buildMapLinks,
   parseLocationParts,
 } from "@/utils/visitorTracker";
+import {
+  fetchAdminDataFromCloud,
+  mutateAdminCloud,
+} from "@/utils/portfolioApi";
 
 export interface StoredLead {
   id: string;
@@ -95,6 +99,7 @@ interface MapModalTarget {
 const LEADS_KEY = "portfolio_leads_v2";
 const CHAT_KEY = "portfolio_chat_sessions_v2";
 const AUTH_EXPIRY_KEY = "portfolio_admin_expiry";
+const AUTH_PASS_KEY = "portfolio_admin_pass_session";
 const ADMIN_PASSWORD = "Ajay1109";
 const SESSION_SECONDS = 300; // 5 minutes = 300 seconds
 
@@ -114,6 +119,8 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   const [leads, setLeads] = useState<StoredLead[]>([]);
   const [chats, setChats] = useState<StoredChatSession[]>([]);
   const [visits, setVisits] = useState<StoredVisitRecord[]>([]);
+  const [storageMode, setStorageMode] = useState<"checking" | "cloud" | "local">("checking");
+  const [isSyncing, setIsSyncing] = useState(false);
   const [expandedChatId, setExpandedChatId] = useState<string | null>(null);
   const [expandedVisitIp, setExpandedVisitIp] = useState<string | null>(null);
   const [mapTarget, setMapTarget] = useState<MapModalTarget | null>(null);
@@ -121,14 +128,16 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   // Check existing session on mount
   useEffect(() => {
     const expiry = sessionStorage.getItem(AUTH_EXPIRY_KEY);
+    const savedPass = sessionStorage.getItem(AUTH_PASS_KEY) || ADMIN_PASSWORD;
     if (expiry) {
       const remainingMs = Number(expiry) - Date.now();
       if (remainingMs > 0) {
         setIsAuthenticated(true);
         setTimeLeft(Math.floor(remainingMs / 1000));
-        loadData();
+        loadData(savedPass);
       } else {
         sessionStorage.removeItem(AUTH_EXPIRY_KEY);
+        sessionStorage.removeItem(AUTH_PASS_KEY);
       }
     }
   }, []);
@@ -151,9 +160,13 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     return () => clearInterval(interval);
   }, [isAuthenticated]);
 
-  // Live Cross-Tab Sync: auto-reload visits, inquiries, and chats whenever another tab updates localStorage or user returns to /admin
+  // Live Cross-Tab & Cloud Auto-Sync: refreshes on storage events, tab focus, and every 15s
   useEffect(() => {
     if (!isAuthenticated) return;
+
+    const triggerSync = () => {
+      loadData();
+    };
 
     const handleStorage = (e: StorageEvent) => {
       if (
@@ -162,29 +175,31 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
         e.key === CHAT_KEY ||
         e.key === VISITS_STORAGE_KEY
       ) {
-        loadData();
+        triggerSync();
       }
     };
 
     const handleFocusOrVisible = () => {
       if (document.visibilityState === "visible") {
-        loadData();
+        triggerSync();
       }
     };
 
+    const pollInterval = setInterval(triggerSync, 15000);
+
     window.addEventListener("storage", handleStorage);
-    window.addEventListener("focus", loadData);
+    window.addEventListener("focus", triggerSync);
     document.addEventListener("visibilitychange", handleFocusOrVisible);
 
     return () => {
+      clearInterval(pollInterval);
       window.removeEventListener("storage", handleStorage);
-      window.removeEventListener("focus", loadData);
+      window.removeEventListener("focus", triggerSync);
       document.removeEventListener("visibilitychange", handleFocusOrVisible);
     };
   }, [isAuthenticated]);
 
-  const loadData = () => {
-    // 1. Leads (real inquiries only — strip any previously saved dummy seeds)
+  const loadLocalFallback = () => {
     try {
       const rawLeads = localStorage.getItem(LEADS_KEY);
       if (rawLeads) {
@@ -204,7 +219,6 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
       setLeads([]);
     }
 
-    // 2. Chat Transcripts (real sessions only — strip any previously saved dummy seeds)
     try {
       const rawChats = localStorage.getItem(CHAT_KEY);
       if (rawChats) {
@@ -224,7 +238,6 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
       setChats([]);
     }
 
-    // 3. Portfolio Visits & IP Counts
     try {
       setVisits(getStoredVisits());
     } catch (e) {
@@ -233,15 +246,44 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     }
   };
 
+  const loadData = async (overridePass?: string) => {
+    setIsSyncing(true);
+    const activePass = overridePass || sessionStorage.getItem(AUTH_PASS_KEY) || ADMIN_PASSWORD;
+    try {
+      const cloudRes = await fetchAdminDataFromCloud(activePass);
+      if (cloudRes.mode === "cloud") {
+        setStorageMode("cloud");
+        setVisits(cloudRes.visits || []);
+        setLeads(cloudRes.leads || []);
+        setChats(cloudRes.chats || []);
+        setIsSyncing(false);
+        return;
+      }
+      if (cloudRes.mode === "unauthorized") {
+        setIsSyncing(false);
+        handleLogout("Server rejected admin credentials. Please log in again.");
+        return;
+      }
+    } catch {
+      // Fall through to local fallback
+    }
+
+    setStorageMode("local");
+    loadLocalFallback();
+    setIsSyncing(false);
+  };
+
   const handleLogin = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (password.trim() === ADMIN_PASSWORD) {
+    const trimmed = password.trim();
+    if (trimmed === ADMIN_PASSWORD) {
       const newExpiry = Date.now() + SESSION_SECONDS * 1000;
       sessionStorage.setItem(AUTH_EXPIRY_KEY, newExpiry.toString());
+      sessionStorage.setItem(AUTH_PASS_KEY, trimmed);
       setIsAuthenticated(true);
       setTimeLeft(SESSION_SECONDS);
       setError("");
-      loadData();
+      loadData(trimmed);
     } else {
       setError("Incorrect password");
     }
@@ -255,25 +297,34 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
 
   const handleLogout = (msg = "") => {
     sessionStorage.removeItem(AUTH_EXPIRY_KEY);
+    sessionStorage.removeItem(AUTH_PASS_KEY);
     setIsAuthenticated(false);
     setTimeLeft(SESSION_SECONDS);
     setPassword("");
     if (msg) setError(msg);
   };
 
-  const toggleLeadStatus = (id: string) => {
+  const toggleLeadStatus = async (id: string) => {
     const updated = leads.map((l) =>
       l.id === id ? { ...l, status: l.status === "new" ? ("contacted" as const) : ("new" as const) } : l
     );
     setLeads(updated);
     localStorage.setItem(LEADS_KEY, JSON.stringify(updated));
+    if (storageMode === "cloud") {
+      const activePass = sessionStorage.getItem(AUTH_PASS_KEY) || ADMIN_PASSWORD;
+      await mutateAdminCloud(activePass, { action: "toggle_lead", id });
+    }
   };
 
-  const deleteLead = (id: string) => {
+  const deleteLead = async (id: string) => {
     if (window.confirm("Delete this recruiter inquiry?")) {
       const updated = leads.filter((l) => l.id !== id);
       setLeads(updated);
       localStorage.setItem(LEADS_KEY, JSON.stringify(updated));
+      if (storageMode === "cloud") {
+        const activePass = sessionStorage.getItem(AUTH_PASS_KEY) || ADMIN_PASSWORD;
+        await mutateAdminCloud(activePass, { action: "delete_lead", id });
+      }
     }
   };
 
@@ -340,10 +391,14 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     link.click();
   };
 
-  const clearChats = () => {
+  const clearChats = async () => {
     if (window.confirm("Are you sure you want to clear all chat conversation records?")) {
       setChats([]);
       localStorage.setItem(CHAT_KEY, JSON.stringify([]));
+      if (storageMode === "cloud") {
+        const activePass = sessionStorage.getItem(AUTH_PASS_KEY) || ADMIN_PASSWORD;
+        await mutateAdminCloud(activePass, { action: "clear_chats" });
+      }
     }
   };
 
@@ -384,10 +439,14 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     link.click();
   };
 
-  const clearVisits = () => {
+  const clearVisits = async () => {
     if (window.confirm("Are you sure you want to clear all IP visit counts and logs?")) {
       setVisits([]);
       localStorage.setItem(VISITS_STORAGE_KEY, JSON.stringify([]));
+      if (storageMode === "cloud") {
+        const activePass = sessionStorage.getItem(AUTH_PASS_KEY) || ADMIN_PASSWORD;
+        await mutateAdminCloud(activePass, { action: "clear_visits" });
+      }
     }
   };
 
@@ -622,15 +681,29 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
               <ArrowLeft size={16} />
             </button>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-extrabold text-sm text-white tracking-tight">
                   Ajay • Executive Admin
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  Live
-                </span>
+                {storageMode === "cloud" ? (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                    ● Cloud Live (Upstash)
+                  </span>
+                ) : storageMode === "local" ? (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    Local Mode
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-slate-300 border border-slate-600">
+                    Syncing...
+                  </span>
+                )}
               </div>
-              <p className="text-[11px] text-slate-400">Route: /admin</p>
+              <p className="text-[11px] text-slate-400">
+                {storageMode === "cloud"
+                  ? "Global cross-browser & cross-device tracking active"
+                  : "Connect Upstash Redis in Vercel Storage for global sync"}
+              </p>
             </div>
           </div>
 
@@ -660,12 +733,13 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             </button>
 
             <button
-              onClick={loadData}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 hover:text-white text-xs font-semibold border border-emerald-800/70 transition"
+              onClick={() => loadData()}
+              disabled={isSyncing}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 hover:text-white text-xs font-semibold border border-emerald-800/70 transition disabled:opacity-60"
               title="Refresh latest visits, leads & transcripts"
             >
-              <RefreshCw size={13} />
-              <span className="hidden sm:inline">Refresh</span>
+              <RefreshCw size={13} className={isSyncing ? "animate-spin" : ""} />
+              <span className="hidden sm:inline">{isSyncing ? "Syncing..." : "Refresh"}</span>
             </button>
 
             <button

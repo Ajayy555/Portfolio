@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Mail, MessageCircle, Download, Send, CheckCircle2, ArrowUpRight, Github } from "lucide-react";
 import { portfolioData } from "@/data/portfolio";
 import { getVisitorInfo } from "@/utils/visitorTracker";
+import { postLeadToCloud } from "@/utils/portfolioApi";
 
 export function Contact() {
   const { profile } = portfolioData;
@@ -45,6 +46,17 @@ export function Contact() {
       const existingRaw = localStorage.getItem("portfolio_leads_v2");
       const existing = existingRaw ? JSON.parse(existingRaw) : [];
       localStorage.setItem("portfolio_leads_v2", JSON.stringify([newLead, ...existing]));
+
+      // Persist globally to Upstash Redis via /api/portfolio before opening mailto
+      await postLeadToCloud(
+        {
+          id: newLead.id,
+          name: newLead.name,
+          email: newLead.email,
+          message: newLead.message,
+        },
+        visitor
+      );
     } catch (err) {
       console.error("Failed to store lead locally:", err);
     }
