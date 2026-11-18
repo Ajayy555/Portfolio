@@ -11,6 +11,7 @@ import { Contact } from "./components/Contact";
 import { Footer } from "./components/Footer";
 import { VoiceAssistant } from "./components/VoiceAssistant";
 import { AdminPage } from "./components/AdminPage";
+import { recordPortfolioVisit } from "./utils/visitorTracker";
 
 export function App() {
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
@@ -25,6 +26,13 @@ export function App() {
     }
     return "/";
   });
+
+  // Record portfolio visit (IP + visit count) when visiting public portfolio
+  useEffect(() => {
+    if (currentPath !== "/admin") {
+      recordPortfolioVisit();
+    }
+  }, [currentPath]);
 
   // Listen to browser forward/back buttons and hash changes
   useEffect(() => {
