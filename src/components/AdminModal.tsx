@@ -38,25 +38,22 @@ export function AdminModal({
   const loadLeads = () => {
     try {
       const data = localStorage.getItem(STORAGE_KEY);
-      if (data && JSON.parse(data).length > 0) {
-        setLeads(JSON.parse(data));
+      if (data) {
+        const parsed: StoredLead[] = JSON.parse(data);
+        const dummyIds = new Set(["lead-1", "lead-2", "seed-101"]);
+        const realLeads = Array.isArray(parsed)
+          ? parsed.filter((l) => !dummyIds.has(l.id))
+          : [];
+        if (realLeads.length !== parsed.length) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(realLeads));
+        }
+        setLeads(realLeads);
       } else {
-        // Sample starter lead demonstrating system capabilities
-        const initialSeed: StoredLead[] = [
-          {
-            id: "seed-101",
-            name: "Alex Rivera",
-            email: "alex.rivera@techventures.io",
-            message: "Hi Ajay, loved your Rexpt AI Receptionist demo and your work at DesignersX! We have an immediate Full-Stack MERN role building an AI-integrated web app. Let's schedule a quick call.",
-            date: "Nov 17, 2026, 04:30 PM",
-            status: "new",
-          },
-        ];
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(initialSeed));
-        setLeads(initialSeed);
+        setLeads([]);
       }
     } catch (e) {
       console.error(e);
+      setLeads([]);
     }
   };
 

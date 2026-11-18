@@ -25,6 +25,11 @@ export function Contact() {
         message: formState.message.trim(),
         ip: visitor.ip,
         location: visitor.location,
+        isp: visitor.isp,
+        postal: visitor.postal,
+        timezone: visitor.timezone,
+        lat: visitor.lat,
+        lon: visitor.lon,
         date: new Date().toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",

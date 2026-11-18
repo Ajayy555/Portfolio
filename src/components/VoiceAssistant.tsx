@@ -279,11 +279,22 @@ export function VoiceAssistant({
         existingSameIpSession.messages.push(...newMsgs);
         existingSameIpSession.preview = userText;
         existingSameIpSession.lastActive = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        existingSameIpSession.location = visitor.location || existingSameIpSession.location;
+        existingSameIpSession.isp = visitor.isp || existingSameIpSession.isp;
+        existingSameIpSession.postal = visitor.postal || existingSameIpSession.postal;
+        existingSameIpSession.timezone = visitor.timezone || existingSameIpSession.timezone;
+        existingSameIpSession.lat = visitor.lat ?? existingSameIpSession.lat;
+        existingSameIpSession.lon = visitor.lon ?? existingSameIpSession.lon;
       } else {
         const freshSession = {
           id: Date.now().toString(),
           ip: visitor.ip,
           location: visitor.location,
+          isp: visitor.isp,
+          postal: visitor.postal,
+          timezone: visitor.timezone,
+          lat: visitor.lat,
+          lon: visitor.lon,
           date: formattedDate,
           preview: userText,
           messages: newMsgs,
