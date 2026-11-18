@@ -24,11 +24,16 @@ import {
   Layers,
   Activity,
   Monitor,
+  ExternalLink,
+  X,
+  Wifi,
+  Map,
 } from "lucide-react";
 import {
   StoredVisitRecord,
   VISITS_STORAGE_KEY,
   getStoredVisits,
+  buildMapLinks,
 } from "@/utils/visitorTracker";
 
 export interface StoredLead {
@@ -39,6 +44,11 @@ export interface StoredLead {
   date: string;
   ip?: string;
   location?: string;
+  isp?: string;
+  postal?: string;
+  timezone?: string;
+  lat?: number;
+  lon?: number;
   status: "new" | "contacted";
 }
 
@@ -53,9 +63,26 @@ export interface StoredChatSession {
   date: string;
   ip?: string;
   location?: string;
+  isp?: string;
+  postal?: string;
+  timezone?: string;
+  lat?: number;
+  lon?: number;
   lastActive?: string;
   preview: string;
   messages: StoredChatMessage[];
+}
+
+interface MapModalTarget {
+  ip?: string;
+  location: string;
+  isp?: string;
+  postal?: string;
+  timezone?: string;
+  lat?: number;
+  lon?: number;
+  visitCount?: number;
+  sourceLabel?: string;
 }
 
 const LEADS_KEY = "portfolio_leads_v2";
@@ -64,108 +91,9 @@ const AUTH_EXPIRY_KEY = "portfolio_admin_expiry";
 const ADMIN_PASSWORD = "Ajay1109";
 const SESSION_SECONDS = 300; // 5 minutes = 300 seconds
 
-const SEED_LEADS: StoredLead[] = [
-  {
-    id: "lead-1",
-    name: "Alex Rivera",
-    email: "alex.rivera@techventures.io",
-    ip: "103.21.58.12",
-    location: "Bengaluru, Karnataka, India",
-    message: "Hi Ajay, saw your Rexpt AI Receptionist demo and your work with DesignersX! We have a Senior MERN / Full-Stack Engineer opening for building an AI-integrated dashboard. Let's schedule a call.",
-    date: "Nov 17, 2026, 04:30 PM",
-    status: "new",
-  },
-  {
-    id: "lead-2",
-    name: "Pooja Sharma",
-    email: "pooja.talent@innovatesoft.com",
-    ip: "152.58.21.4",
-    location: "Mohali, Punjab, India",
-    message: "Hello Ajay, loved your experience in resolving re-rendering bottlenecks with Zustand. Are you open to immediate full-time roles in Mohali / Chandigarh?",
-    date: "Nov 17, 2026, 02:15 PM",
-    status: "contacted",
-  },
-];
-
-const SEED_CHATS: StoredChatSession[] = [
-  {
-    id: "chat-seed-1",
-    ip: "152.58.21.4",
-    location: "Mohali, Punjab, India",
-    date: "Nov 17, 2026, 05:12 PM",
-    preview: "What is Ajay's current organization and notice period?",
-    messages: [
-      {
-        sender: "user",
-        text: "What is Ajay's current organization?",
-        timestamp: "05:12 PM",
-      },
-      {
-        sender: "assistant",
-        text: "Ajay currently works as a Software Engineer at DesignersX in Mohali, India.",
-        timestamp: "05:12 PM",
-      },
-      {
-        sender: "user",
-        text: "What is his notice period?",
-        timestamp: "05:13 PM",
-      },
-      {
-        sender: "assistant",
-        text: "Ajay is available to join immediately.",
-        timestamp: "05:13 PM",
-      },
-    ],
-  },
-  {
-    id: "chat-seed-2",
-    ip: "103.21.58.12",
-    location: "Bengaluru, Karnataka, India",
-    date: "Nov 17, 2026, 03:40 PM",
-    preview: "Tell me about Rexpt SaaS and the Zustand fix",
-    messages: [
-      {
-        sender: "user",
-        text: "Tell me about Rexpt SaaS",
-        timestamp: "03:40 PM",
-      },
-      {
-        sender: "assistant",
-        text: "Rexpt is Ajay's flagship AI Receptionist SaaS featuring automated telephony, calendar booking, and interactive voice agent capabilities.",
-        timestamp: "03:40 PM",
-      },
-      {
-        sender: "user",
-        text: "What was the Zustand achievement?",
-        timestamp: "03:41 PM",
-      },
-      {
-        sender: "assistant",
-        text: "At DesignersX, Ajay resolved a critical UI re-rendering glitch by transitioning state management to Zustand, cutting unnecessary re-renders by 35%.",
-        timestamp: "03:41 PM",
-      },
-    ],
-  },
-  {
-    id: "chat-seed-3",
-    ip: "152.58.21.4",
-    location: "Mohali, Punjab, India",
-    date: "Nov 17, 2026, 05:35 PM",
-    preview: "Follow-up question on contact details and phone number",
-    messages: [
-      {
-        sender: "user",
-        text: "How do I reach Ajay on phone or WhatsApp?",
-        timestamp: "05:35 PM",
-      },
-      {
-        sender: "assistant",
-        text: "Phone/WhatsApp: +91 8054226467 | Email: ajaysood5555@gmail.com | LinkedIn: ajay-sood-7b4637308.",
-        timestamp: "05:35 PM",
-      },
-    ],
-  },
-];
+// Clean up any legacy dummy seed IDs that may already exist in localStorage
+const LEGACY_DUMMY_LEAD_IDS = new Set(["lead-1", "lead-2", "seed-101"]);
+const LEGACY_DUMMY_CHAT_IDS = new Set(["chat-seed-1", "chat-seed-2", "chat-seed-3"]);
 
 export function AdminPage({ onBack }: { onBack: () => void }) {
   const [password, setPassword] = useState("");
@@ -181,6 +109,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   const [visits, setVisits] = useState<StoredVisitRecord[]>([]);
   const [expandedChatId, setExpandedChatId] = useState<string | null>(null);
   const [expandedVisitIp, setExpandedVisitIp] = useState<string | null>(null);
+  const [mapTarget, setMapTarget] = useState<MapModalTarget | null>(null);
 
   // Check existing session on mount
   useEffect(() => {
@@ -216,30 +145,44 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   }, [isAuthenticated]);
 
   const loadData = () => {
-    // 1. Leads
+    // 1. Leads (real inquiries only — strip any previously saved dummy seeds)
     try {
       const rawLeads = localStorage.getItem(LEADS_KEY);
-      if (rawLeads && JSON.parse(rawLeads).length > 0) {
-        setLeads(JSON.parse(rawLeads));
+      if (rawLeads) {
+        const parsed: StoredLead[] = JSON.parse(rawLeads);
+        const realLeads = Array.isArray(parsed)
+          ? parsed.filter((l) => !LEGACY_DUMMY_LEAD_IDS.has(l.id))
+          : [];
+        if (realLeads.length !== parsed.length) {
+          localStorage.setItem(LEADS_KEY, JSON.stringify(realLeads));
+        }
+        setLeads(realLeads);
       } else {
-        localStorage.setItem(LEADS_KEY, JSON.stringify(SEED_LEADS));
-        setLeads(SEED_LEADS);
+        setLeads([]);
       }
     } catch (e) {
       console.error(e);
+      setLeads([]);
     }
 
-    // 2. Chat Transcripts
+    // 2. Chat Transcripts (real sessions only — strip any previously saved dummy seeds)
     try {
       const rawChats = localStorage.getItem(CHAT_KEY);
-      if (rawChats && JSON.parse(rawChats).length > 0) {
-        setChats(JSON.parse(rawChats));
+      if (rawChats) {
+        const parsed: StoredChatSession[] = JSON.parse(rawChats);
+        const realChats = Array.isArray(parsed)
+          ? parsed.filter((c) => !LEGACY_DUMMY_CHAT_IDS.has(c.id))
+          : [];
+        if (realChats.length !== parsed.length) {
+          localStorage.setItem(CHAT_KEY, JSON.stringify(realChats));
+        }
+        setChats(realChats);
       } else {
-        localStorage.setItem(CHAT_KEY, JSON.stringify(SEED_CHATS));
-        setChats(SEED_CHATS);
+        setChats([]);
       }
     } catch (e) {
       console.error(e);
+      setChats([]);
     }
 
     // 3. Portfolio Visits & IP Counts
@@ -247,6 +190,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
       setVisits(getStoredVisits());
     } catch (e) {
       console.error(e);
+      setVisits([]);
     }
   };
 
@@ -369,12 +313,16 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
       alert("No visit records to export.");
       return;
     }
-    const headers = ["IP Address,Location,Visit Count,First Visit,Last Visit,Device\n"];
+    const headers = [
+      "IP Address,Location,ISP,Postal,Timezone,Latitude,Longitude,Visit Count,First Visit,Last Visit,Device\n",
+    ];
     const rows = visits.map(
       (v) =>
-        `"${v.ip}","${v.location || "Unknown"}","${v.visitCount}","${v.firstVisit}","${v.lastVisit}","${
-          v.device || "Unknown"
-        }"\n`
+        `"${v.ip}","${v.location || "Unknown"}","${v.isp || ""}","${v.postal || ""}","${
+          v.timezone || ""
+        }","${v.lat ?? ""}","${v.lon ?? ""}","${v.visitCount}","${v.firstVisit}","${
+          v.lastVisit
+        }","${v.device || "Unknown"}"\n`
     );
     const blob = new Blob([...headers, ...rows], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -410,21 +358,101 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
+  const openLocationMap = (
+    e: React.MouseEvent,
+    target: {
+      ip?: string;
+      location?: string;
+      isp?: string;
+      postal?: string;
+      timezone?: string;
+      lat?: number;
+      lon?: number;
+      visitCount?: number;
+      sourceLabel?: string;
+    }
+  ) => {
+    e.stopPropagation();
+    const matchedVisit = target.ip ? visits.find((v) => v.ip === target.ip) : undefined;
+    setMapTarget({
+      ip: target.ip,
+      location: target.location || matchedVisit?.location || "Unknown Location",
+      isp: target.isp || matchedVisit?.isp,
+      postal: target.postal || matchedVisit?.postal,
+      timezone: target.timezone || matchedVisit?.timezone,
+      lat: target.lat ?? matchedVisit?.lat,
+      lon: target.lon ?? matchedVisit?.lon,
+      visitCount: target.visitCount ?? matchedVisit?.visitCount,
+      sourceLabel: target.sourceLabel,
+    });
+  };
+
   // Group chats by IP address for clustering
-  const groupedByIp = chats.reduce<Record<string, { location: string; sessions: StoredChatSession[] }>>(
-    (acc, chat) => {
-      const ipKey = chat.ip || "127.0.0.1 (Local)";
-      if (!acc[ipKey]) {
-        acc[ipKey] = {
-          location: chat.location || "Unknown Location",
-          sessions: [],
+  const groupedByIp = chats.reduce<
+    Record<
+      string,
+      {
+        location: string;
+        isp?: string;
+        postal?: string;
+        timezone?: string;
+        lat?: number;
+        lon?: number;
+        sessions: StoredChatSession[];
+      }
+    >
+  >((acc, chat) => {
+    const ipKey = chat.ip || "127.0.0.1 (Local)";
+    if (!acc[ipKey]) {
+      acc[ipKey] = {
+        location: chat.location || "Unknown Location",
+        isp: chat.isp,
+        postal: chat.postal,
+        timezone: chat.timezone,
+        lat: chat.lat,
+        lon: chat.lon,
+        sessions: [],
+      };
+    } else {
+      if (!acc[ipKey].lat && chat.lat !== undefined) acc[ipKey].lat = chat.lat;
+      if (!acc[ipKey].lon && chat.lon !== undefined) acc[ipKey].lon = chat.lon;
+      if (!acc[ipKey].isp && chat.isp) acc[ipKey].isp = chat.isp;
+    }
+    acc[ipKey].sessions.push(chat);
+    return acc;
+  }, {});
+
+  // Aggregate visits by location for the summary bar
+  const locationSummary = Object.values(
+    visits.reduce<
+      Record<
+        string,
+        {
+          location: string;
+          totalVisits: number;
+          ipCount: number;
+          lat?: number;
+          lon?: number;
+          isp?: string;
+        }
+      >
+    >((acc, v) => {
+      const locKey = v.location || "Unknown Location";
+      if (!acc[locKey]) {
+        acc[locKey] = {
+          location: locKey,
+          totalVisits: 0,
+          ipCount: 0,
+          lat: v.lat,
+          lon: v.lon,
+          isp: v.isp,
         };
       }
-      acc[ipKey].sessions.push(chat);
+      acc[locKey].totalVisits += v.visitCount;
+      acc[locKey].ipCount += 1;
       return acc;
-    },
-    {}
-  );
+    }, {})
+  ).sort((a, b) => b.totalVisits - a.totalVisits);
 
   const totalVisitsCount = visits.reduce((acc, v) => acc + v.visitCount, 0);
   const allUniqueIps = new Set([
@@ -763,6 +791,49 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
         {/* ------------------------------------------------------------------ */}
         {activeTab === "visits" && (
           <div className="space-y-4">
+            {/* Location-wise Summary Bar */}
+            {locationSummary.length > 0 && (
+              <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <Map size={13} className="text-blue-400" />
+                    <span>Visits by Location (Click any location for Map View)</span>
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-500">
+                    {locationSummary.length} {locationSummary.length === 1 ? "Location" : "Locations"}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {locationSummary.map((loc) => (
+                    <button
+                      key={loc.location}
+                      type="button"
+                      onClick={(e) =>
+                        openLocationMap(e, {
+                          location: loc.location,
+                          lat: loc.lat,
+                          lon: loc.lon,
+                          isp: loc.isp,
+                          visitCount: loc.totalVisits,
+                          sourceLabel: "Location Summary",
+                        })
+                      }
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/80 hover:bg-blue-950/60 border border-slate-800 hover:border-blue-700/70 text-xs transition group"
+                      title="Click to view location on map"
+                    >
+                      <MapPin size={13} className="text-blue-400 group-hover:scale-110 transition-transform" />
+                      <span className="font-semibold text-slate-200 group-hover:text-white">
+                        {loc.location}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        {loc.totalVisits} {loc.totalVisits === 1 ? "visit" : "visits"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {visits.length === 0 ? (
               <div className="p-12 text-center rounded-3xl bg-slate-900/50 border border-slate-800 text-slate-400">
                 <Activity size={32} className="mx-auto mb-3 opacity-40" />
@@ -795,12 +866,41 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                             <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                               {visit.visitCount} {visit.visitCount === 1 ? "Visit" : "Visits"}
                             </span>
+                            {visit.postal && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-400 border border-slate-700">
+                                PIN: {visit.postal}
+                              </span>
+                            )}
                           </div>
-                          <div className="flex items-center gap-3 flex-wrap mt-1 text-xs text-slate-400">
-                            <span className="inline-flex items-center gap-1">
+                          <div className="flex items-center gap-2.5 flex-wrap mt-1.5 text-xs text-slate-400">
+                            <button
+                              type="button"
+                              onClick={(e) =>
+                                openLocationMap(e, {
+                                  ip: visit.ip,
+                                  location: visit.location,
+                                  isp: visit.isp,
+                                  postal: visit.postal,
+                                  timezone: visit.timezone,
+                                  lat: visit.lat,
+                                  lon: visit.lon,
+                                  visitCount: visit.visitCount,
+                                  sourceLabel: "Visit Count Log",
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/70 text-blue-300 border border-blue-800/70 font-semibold transition"
+                              title="Click to open interactive Map View"
+                            >
                               <MapPin size={12} className="text-blue-400" />
                               <span>{visit.location}</span>
-                            </span>
+                              <Map size={11} className="opacity-80" />
+                            </button>
+                            {visit.isp && (
+                              <span className="inline-flex items-center gap-1 text-slate-400">
+                                <Wifi size={12} className="text-amber-400" />
+                                <span>{visit.isp}</span>
+                              </span>
+                            )}
                             {visit.device && (
                               <span className="inline-flex items-center gap-1 text-slate-500">
                                 <Monitor size={12} />
@@ -827,19 +927,51 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                     </div>
 
                     {isExpanded && visit.recentTimestamps && visit.recentTimestamps.length > 0 && (
-                      <div className="px-5 py-4 bg-slate-950/70 border-t border-slate-800/80">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                          Recent Visit Timestamps (Last {visit.recentTimestamps.length})
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {visit.recentTimestamps.map((ts, idx) => (
-                            <span
-                              key={idx}
-                              className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono text-slate-300"
+                      <div className="px-5 py-4 bg-slate-950/70 border-t border-slate-800/80 space-y-3">
+                        {(visit.timezone || (visit.lat !== undefined && visit.lon !== undefined)) && (
+                          <div className="flex items-center gap-4 flex-wrap text-[11px] font-mono text-slate-400 pb-2 border-b border-slate-800/80">
+                            {visit.timezone && <span>Timezone: {visit.timezone}</span>}
+                            {visit.lat !== undefined && visit.lon !== undefined && (
+                              <span>
+                                Coords: {visit.lat.toFixed(4)}, {visit.lon.toFixed(4)}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={(e) =>
+                                openLocationMap(e, {
+                                  ip: visit.ip,
+                                  location: visit.location,
+                                  isp: visit.isp,
+                                  postal: visit.postal,
+                                  timezone: visit.timezone,
+                                  lat: visit.lat,
+                                  lon: visit.lon,
+                                  visitCount: visit.visitCount,
+                                  sourceLabel: "Visit Count Log",
+                                })
+                              }
+                              className="text-blue-400 hover:text-blue-300 font-semibold inline-flex items-center gap-1"
                             >
-                              #{visit.visitCount - idx} • {ts}
-                            </span>
-                          ))}
+                              <Map size={12} />
+                              <span>Open Map Preview</span>
+                            </button>
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                            Recent Visit Timestamps (Last {visit.recentTimestamps.length})
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {visit.recentTimestamps.map((ts, idx) => (
+                              <span
+                                key={idx}
+                                className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono text-slate-300"
+                              >
+                                #{visit.visitCount - idx} • {ts}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     )}
@@ -879,18 +1011,36 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                       </a>
                       <span className="text-[11px] text-slate-500 font-mono">{lead.date}</span>
 
-                      {/* IP & Location Tag */}
+                      {/* IP & Location Tag (Clickable for Map View) */}
                       {lead.ip && (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-slate-800 text-slate-400 border border-slate-700">
+                        <button
+                          type="button"
+                          onClick={(e) =>
+                            openLocationMap(e, {
+                              ip: lead.ip,
+                              location: lead.location,
+                              isp: lead.isp,
+                              postal: lead.postal,
+                              timezone: lead.timezone,
+                              lat: lead.lat,
+                              lon: lead.lon,
+                              sourceLabel: `Inquiry from ${lead.name}`,
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-slate-800 hover:bg-blue-950/70 text-slate-300 hover:text-blue-300 border border-slate-700 hover:border-blue-700 transition"
+                          title="Click to view location on Map"
+                        >
                           <Globe size={11} className="text-blue-400" />
                           <span>{lead.ip}</span>
                           {lead.location && (
                             <>
                               <span>•</span>
-                              <span className="text-slate-300">{lead.location}</span>
+                              <MapPin size={10} className="text-emerald-400" />
+                              <span>{lead.location}</span>
                             </>
                           )}
-                        </div>
+                          <Map size={10} className="text-blue-400 opacity-80" />
+                        </button>
                       )}
                     </div>
 
@@ -956,10 +1106,35 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                             {group.sessions.length} {group.sessions.length === 1 ? "Session" : "Sessions"}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
-                          <MapPin size={11} className="text-emerald-400" />
-                          <span>{group.location}</span>
-                        </p>
+                        <div className="flex items-center gap-2.5 flex-wrap mt-1">
+                          <button
+                            type="button"
+                            onClick={(e) =>
+                              openLocationMap(e, {
+                                ip,
+                                location: group.location,
+                                isp: group.isp,
+                                postal: group.postal,
+                                timezone: group.timezone,
+                                lat: group.lat,
+                                lon: group.lon,
+                                sourceLabel: "Voice AI Transcript (IP Group)",
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/70 text-blue-300 border border-blue-800/70 text-xs font-semibold transition"
+                            title="Click to open Map View"
+                          >
+                            <MapPin size={11} className="text-emerald-400" />
+                            <span>{group.location}</span>
+                            <Map size={11} className="text-blue-400" />
+                          </button>
+                          {group.isp && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                              <Wifi size={11} className="text-amber-400" />
+                              <span>{group.isp}</span>
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -1078,13 +1253,33 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                               {session.date}
                             </span>
                             {session.ip && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-blue-400 border border-slate-700">
+                              <button
+                                type="button"
+                                onClick={(e) =>
+                                  openLocationMap(e, {
+                                    ip: session.ip,
+                                    location: session.location,
+                                    isp: session.isp,
+                                    postal: session.postal,
+                                    timezone: session.timezone,
+                                    lat: session.lat,
+                                    lon: session.lon,
+                                    sourceLabel: `Voice AI Transcript #${chats.length - index}`,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 hover:bg-blue-950/70 text-blue-400 hover:text-blue-300 border border-slate-700 hover:border-blue-700 transition"
+                                title="Click to open Location on Map"
+                              >
                                 <Globe size={10} />
                                 <span>{session.ip}</span>
                                 {session.location && (
-                                  <span className="text-slate-400">({session.location})</span>
+                                  <>
+                                    <MapPin size={10} className="text-emerald-400" />
+                                    <span className="text-slate-300">{session.location}</span>
+                                  </>
                                 )}
-                              </span>
+                                <Map size={10} className="opacity-80" />
+                              </button>
                             )}
                           </div>
                           <p className="text-xs text-slate-400 truncate max-w-md mt-0.5">
@@ -1153,6 +1348,111 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
           </div>
         )}
       </main>
+
+      {/* Interactive IP Location Map Preview Modal */}
+      {mapTarget && (() => {
+        const { embedUrl, externalUrl, hasCoords } = buildMapLinks(mapTarget);
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
+            onClick={() => setMapTarget(null)}
+          >
+            <div
+              className="w-full max-w-3xl rounded-3xl bg-slate-900 border border-slate-700/80 shadow-2xl overflow-hidden flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="px-6 py-4 bg-slate-950/80 border-b border-slate-800 flex items-start justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-extrabold text-white">
+                      <MapPin size={17} className="text-blue-400" />
+                      <span>{mapTarget.location}</span>
+                    </span>
+                    {mapTarget.sourceLabel && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-500/20 text-brand-300 border border-brand-500/30">
+                        {mapTarget.sourceLabel}
+                      </span>
+                    )}
+                    {typeof mapTarget.visitCount === "number" && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        {mapTarget.visitCount} {mapTarget.visitCount === 1 ? "Visit" : "Visits"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 flex-wrap mt-1.5 text-xs font-mono text-slate-400">
+                    {mapTarget.ip && (
+                      <span className="inline-flex items-center gap-1 text-blue-300">
+                        <Globe size={12} />
+                        <span>{mapTarget.ip}</span>
+                      </span>
+                    )}
+                    {mapTarget.isp && (
+                      <span className="inline-flex items-center gap-1 text-amber-300">
+                        <Wifi size={12} />
+                        <span>{mapTarget.isp}</span>
+                      </span>
+                    )}
+                    {mapTarget.postal && <span>PIN: {mapTarget.postal}</span>}
+                    {mapTarget.timezone && <span>TZ: {mapTarget.timezone}</span>}
+                    {hasCoords && (
+                      <span>
+                        ({mapTarget.lat!.toFixed(4)}, {mapTarget.lon!.toFixed(4)})
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setMapTarget(null)}
+                  className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition shrink-0"
+                  aria-label="Close map modal"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Embedded Interactive Map */}
+              <div className="relative w-full h-[360px] sm:h-[420px] bg-slate-950">
+                <iframe
+                  title={`Map location for ${mapTarget.location}`}
+                  src={embedUrl}
+                  className="w-full h-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-6 py-3.5 bg-slate-950/90 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span className="text-[11px] text-slate-400">
+                  Approximate city/ISP-level geolocation derived from visitor IP address.
+                </span>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition"
+                  >
+                    <ExternalLink size={13} />
+                    <span>Open in Google Maps</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setMapTarget(null)}
+                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
