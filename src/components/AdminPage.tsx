@@ -22,8 +22,14 @@ import {
   Globe,
   MapPin,
   Layers,
-  ListFilter,
+  Activity,
+  Monitor,
 } from "lucide-react";
+import {
+  StoredVisitRecord,
+  VISITS_STORAGE_KEY,
+  getStoredVisits,
+} from "@/utils/visitorTracker";
 
 export interface StoredLead {
   id: string;
@@ -55,6 +61,7 @@ export interface StoredChatSession {
 const LEADS_KEY = "portfolio_leads_v2";
 const CHAT_KEY = "portfolio_chat_sessions_v2";
 const AUTH_EXPIRY_KEY = "portfolio_admin_expiry";
+const ADMIN_PASSWORD = "Ajay1109";
 const SESSION_SECONDS = 300; // 5 minutes = 300 seconds
 
 const SEED_LEADS: StoredLead[] = [
@@ -166,12 +173,14 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [error, setError] = useState("");
   const [timeLeft, setTimeLeft] = useState<number>(SESSION_SECONDS);
-  const [activeTab, setActiveTab] = useState<"leads" | "chats">("leads");
+  const [activeTab, setActiveTab] = useState<"visits" | "leads" | "chats">("visits");
   const [groupByIp, setGroupByIp] = useState(false);
 
   const [leads, setLeads] = useState<StoredLead[]>([]);
   const [chats, setChats] = useState<StoredChatSession[]>([]);
+  const [visits, setVisits] = useState<StoredVisitRecord[]>([]);
   const [expandedChatId, setExpandedChatId] = useState<string | null>(null);
+  const [expandedVisitIp, setExpandedVisitIp] = useState<string | null>(null);
 
   // Check existing session on mount
   useEffect(() => {
@@ -232,14 +241,18 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     } catch (e) {
       console.error(e);
     }
+
+    // 3. Portfolio Visits & IP Counts
+    try {
+      setVisits(getStoredVisits());
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const handleLogin = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const clean = password.trim().toLowerCase();
-
-    // Supports "Ajay1109", "ajay", or "admin"
-    if (clean === "Ajay1109" || clean === "ajay" || clean === "admin") {
+    if (password.trim() === ADMIN_PASSWORD) {
       const newExpiry = Date.now() + SESSION_SECONDS * 1000;
       sessionStorage.setItem(AUTH_EXPIRY_KEY, newExpiry.toString());
       setIsAuthenticated(true);
@@ -351,6 +364,46 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     }
   };
 
+  const exportVisitsCSV = () => {
+    if (visits.length === 0) {
+      alert("No visit records to export.");
+      return;
+    }
+    const headers = ["IP Address,Location,Visit Count,First Visit,Last Visit,Device\n"];
+    const rows = visits.map(
+      (v) =>
+        `"${v.ip}","${v.location || "Unknown"}","${v.visitCount}","${v.firstVisit}","${v.lastVisit}","${
+          v.device || "Unknown"
+        }"\n`
+    );
+    const blob = new Blob([...headers, ...rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ajay_portfolio_visits_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+  };
+
+  const exportVisitsJSON = () => {
+    if (visits.length === 0) {
+      alert("No visit records to export.");
+      return;
+    }
+    const blob = new Blob([JSON.stringify(visits, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ajay_portfolio_visits_${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+  };
+
+  const clearVisits = () => {
+    if (window.confirm("Are you sure you want to clear all IP visit counts and logs?")) {
+      setVisits([]);
+      localStorage.setItem(VISITS_STORAGE_KEY, JSON.stringify([]));
+    }
+  };
+
   const formatTimer = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -373,7 +426,13 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     {}
   );
 
-  const uniqueIpCount = Object.keys(groupedByIp).length;
+  const totalVisitsCount = visits.reduce((acc, v) => acc + v.visitCount, 0);
+  const allUniqueIps = new Set([
+    ...visits.map((v) => v.ip),
+    ...Object.keys(groupedByIp),
+    ...leads.map((l) => l.ip).filter(Boolean),
+  ]);
+  const uniqueIpCount = allUniqueIps.size;
 
   // ----------------------------------------------------------------------
   // VIEW 1: LOGIN SCREEN (/admin unauthenticated)
@@ -424,7 +483,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter admin password )"
+                  placeholder="Enter admin password"
                   autoFocus
                   className="w-full px-4 py-3.5 pr-11 rounded-2xl bg-slate-950 border border-slate-800 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition"
                 />
@@ -471,7 +530,6 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   // VIEW 2: AUTHENTICATED ADMIN DASHBOARD (/admin)
   // ----------------------------------------------------------------------
   const newLeadsCount = leads.filter((l) => l.status === "new").length;
-  const contactedLeadsCount = leads.filter((l) => l.status === "contacted").length;
   const totalChatMessages = chats.reduce((acc, c) => acc + c.messages.length, 0);
 
   return (
@@ -542,20 +600,13 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
           <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
             <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
-              <span>Total Inquiries</span>
-              <Mail size={16} className="text-brand-400" />
+              <span>Total Page Visits</span>
+              <Activity size={16} className="text-emerald-400" />
             </div>
-            <div className="text-2xl font-black text-white">{leads.length}</div>
-            <span className="text-[11px] text-slate-500 font-medium">via Contact Form</span>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
-              <span>New / Unread</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            </div>
-            <div className="text-2xl font-black text-emerald-400">{newLeadsCount}</div>
-            <span className="text-[11px] text-slate-500 font-medium">Action required</span>
+            <div className="text-2xl font-black text-emerald-400">{totalVisitsCount}</div>
+            <span className="text-[11px] text-slate-500 font-medium">
+              Across {visits.length} tracked {visits.length === 1 ? "IP" : "IPs"}
+            </span>
           </div>
 
           <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
@@ -564,7 +615,18 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
               <Globe size={16} className="text-blue-400" />
             </div>
             <div className="text-2xl font-black text-blue-400">{uniqueIpCount}</div>
-            <span className="text-[11px] text-slate-500 font-medium">Interacting users</span>
+            <span className="text-[11px] text-slate-500 font-medium">Visits, Chats &amp; Leads</span>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
+            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+              <span>Recruiter Inquiries</span>
+              <Mail size={16} className="text-brand-400" />
+            </div>
+            <div className="text-2xl font-black text-white">{leads.length}</div>
+            <span className="text-[11px] text-slate-500 font-medium">
+              {newLeadsCount} unread / new
+            </span>
           </div>
 
           <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
@@ -581,7 +643,19 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
 
         {/* Tab Navigation & Export Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => setActiveTab("visits")}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition ${
+                activeTab === "visits"
+                  ? "bg-brand-600 text-white shadow-md shadow-brand-600/20"
+                  : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
+              }`}
+            >
+              <Activity size={16} />
+              <span>Visit Counts &amp; IPs ({totalVisitsCount})</span>
+            </button>
+
             <button
               onClick={() => setActiveTab("leads")}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition ${
@@ -624,7 +698,31 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
               </button>
             )}
 
-            {activeTab === "leads" ? (
+            {activeTab === "visits" ? (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={exportVisitsCSV}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold border border-slate-700 transition"
+                >
+                  <Download size={14} />
+                  <span>Export CSV</span>
+                </button>
+                <button
+                  onClick={exportVisitsJSON}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold border border-slate-700 transition"
+                >
+                  <Download size={14} />
+                  <span>JSON</span>
+                </button>
+                <button
+                  onClick={clearVisits}
+                  className="p-2 rounded-xl bg-slate-900 hover:bg-red-950/60 text-slate-400 hover:text-red-300 border border-slate-800 hover:border-red-800 transition"
+                  title="Clear All Visit Logs"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ) : activeTab === "leads" ? (
               <button
                 onClick={exportLeadsCSV}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold border border-slate-700 transition"
@@ -659,6 +757,98 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             )}
           </div>
         </div>
+
+        {/* ------------------------------------------------------------------ */}
+        {/* TAB 0: VISIT COUNTS & IP ANALYTICS */}
+        {/* ------------------------------------------------------------------ */}
+        {activeTab === "visits" && (
+          <div className="space-y-4">
+            {visits.length === 0 ? (
+              <div className="p-12 text-center rounded-3xl bg-slate-900/50 border border-slate-800 text-slate-400">
+                <Activity size={32} className="mx-auto mb-3 opacity-40" />
+                <p className="font-bold text-sm text-slate-300">No Portfolio Visits Recorded Yet</p>
+                <p className="text-xs mt-1">
+                  Open the main portfolio page (&quot;/&quot;) and every visit will be logged here with IP, location, and visit count.
+                </p>
+              </div>
+            ) : (
+              visits.map((visit) => {
+                const isExpanded = expandedVisitIp === visit.ip;
+                return (
+                  <div
+                    key={visit.ip}
+                    className="rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 overflow-hidden transition"
+                  >
+                    <div
+                      onClick={() => setExpandedVisitIp(isExpanded ? null : visit.ip)}
+                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer hover:bg-slate-800/40 transition"
+                    >
+                      <div className="flex items-start sm:items-center gap-3.5">
+                        <div className="w-11 h-11 rounded-xl bg-emerald-950/80 border border-emerald-800/60 text-emerald-400 flex items-center justify-center shrink-0">
+                          <Globe size={20} />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2.5 flex-wrap">
+                            <span className="font-mono font-bold text-sm sm:text-base text-white">
+                              {visit.ip}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                              {visit.visitCount} {visit.visitCount === 1 ? "Visit" : "Visits"}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 flex-wrap mt-1 text-xs text-slate-400">
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin size={12} className="text-blue-400" />
+                              <span>{visit.location}</span>
+                            </span>
+                            {visit.device && (
+                              <span className="inline-flex items-center gap-1 text-slate-500">
+                                <Monitor size={12} />
+                                <span>{visit.device}</span>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-5 text-xs">
+                        <div className="text-left sm:text-right font-mono space-y-0.5">
+                          <div className="text-slate-300">
+                            <span className="text-slate-500">Last:</span> {visit.lastVisit}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            <span>First:</span> {visit.firstVisit}
+                          </div>
+                        </div>
+                        <span className="text-xs font-bold text-brand-400 shrink-0">
+                          {isExpanded ? "▲ Hide" : "▼ History"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {isExpanded && visit.recentTimestamps && visit.recentTimestamps.length > 0 && (
+                      <div className="px-5 py-4 bg-slate-950/70 border-t border-slate-800/80">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                          Recent Visit Timestamps (Last {visit.recentTimestamps.length})
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {visit.recentTimestamps.map((ts, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono text-slate-300"
+                            >
+                              #{visit.visitCount - idx} • {ts}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
 
         {/* ------------------------------------------------------------------ */}
         {/* TAB 1: RECRUITER INQUIRIES */}
