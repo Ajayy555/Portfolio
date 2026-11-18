@@ -151,6 +151,38 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     return () => clearInterval(interval);
   }, [isAuthenticated]);
 
+  // Live Cross-Tab Sync: auto-reload visits, inquiries, and chats whenever another tab updates localStorage or user returns to /admin
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const handleStorage = (e: StorageEvent) => {
+      if (
+        !e.key ||
+        e.key === LEADS_KEY ||
+        e.key === CHAT_KEY ||
+        e.key === VISITS_STORAGE_KEY
+      ) {
+        loadData();
+      }
+    };
+
+    const handleFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        loadData();
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", loadData);
+    document.addEventListener("visibilitychange", handleFocusOrVisible);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", loadData);
+      document.removeEventListener("visibilitychange", handleFocusOrVisible);
+    };
+  }, [isAuthenticated]);
+
   const loadData = () => {
     // 1. Leads (real inquiries only — strip any previously saved dummy seeds)
     try {
@@ -625,6 +657,15 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             >
               <RefreshCw size={13} />
               <span>+5m</span>
+            </button>
+
+            <button
+              onClick={loadData}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 hover:text-white text-xs font-semibold border border-emerald-800/70 transition"
+              title="Refresh latest visits, leads & transcripts"
+            >
+              <RefreshCw size={13} />
+              <span className="hidden sm:inline">Refresh</span>
             </button>
 
             <button

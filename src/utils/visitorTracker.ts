@@ -30,9 +30,11 @@ export interface StoredVisitRecord {
 }
 
 export const VISITS_STORAGE_KEY = "portfolio_visits_v2";
-const SESSION_CACHE_KEY = "portfolio_visitor_cache_v3";
+const GEO_CACHE_KEY = "portfolio_visitor_geo_cache_v3";
+const GEO_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes shared across all tabs
 
 let cachedVisitorInfo: VisitorInfo | null = null;
+let inFlightGeoPromise: Promise<VisitorInfo> | null = null;
 let visitRecordedThisLoad = false;
 
 export function parseLocationParts(target: {
@@ -193,7 +195,7 @@ export async function recordPortfolioVisit(): Promise<StoredVisitRecord | null> 
   }
 }
 
-async function fetchJsonWithTimeout(url: string, ms = 3000): Promise<any | null> {
+async function fetchJsonWithTimeout(url: string, ms = 2200): Promise<any | null> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), ms);
@@ -206,36 +208,43 @@ async function fetchJsonWithTimeout(url: string, ms = 3000): Promise<any | null>
   }
 }
 
-function cacheVisitor(info: VisitorInfo): VisitorInfo {
+function readCachedVisitor(): VisitorInfo | null {
+  if (cachedVisitorInfo) return cachedVisitorInfo;
+  try {
+    const raw = localStorage.getItem(GEO_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.info?.ip && Date.now() - Number(parsed.savedAt || 0) < GEO_CACHE_TTL_MS) {
+        cachedVisitorInfo = parsed.info;
+        return cachedVisitorInfo;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function writeCachedVisitor(info: VisitorInfo): VisitorInfo {
   cachedVisitorInfo = info;
   try {
-    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(info));
+    localStorage.setItem(
+      GEO_CACHE_KEY,
+      JSON.stringify({ savedAt: Date.now(), info })
+    );
   } catch {
-    // sessionStorage might be restricted
+    // ignore storage errors
   }
   return info;
 }
 
-export async function getVisitorInfo(): Promise<VisitorInfo> {
-  if (cachedVisitorInfo) return cachedVisitorInfo;
-
-  try {
-    const stored = sessionStorage.getItem(SESSION_CACHE_KEY);
-    if (stored) {
-      cachedVisitorInfo = JSON.parse(stored);
-      return cachedVisitorInfo!;
-    }
-  } catch {
-    // sessionStorage might be restricted
-  }
-
-  // Attempt 1: ipapi.co (MaxMind GeoIP2 — typically better Indian city accuracy)
-  const ipapi = await fetchJsonWithTimeout("https://ipapi.co/json/", 3000);
+async function queryIpApiCo(): Promise<VisitorInfo> {
+  const ipapi = await fetchJsonWithTimeout("https://ipapi.co/json/", 2200);
   if (ipapi && ipapi.ip && !ipapi.error) {
     const loc =
       [ipapi.city, ipapi.region, ipapi.country_name].filter(Boolean).join(", ") ||
       "Unknown Location";
-    return cacheVisitor({
+    return {
       ip: ipapi.ip,
       location: loc,
       city: ipapi.city || undefined,
@@ -246,16 +255,18 @@ export async function getVisitorInfo(): Promise<VisitorInfo> {
       timezone: ipapi.timezone || undefined,
       lat: typeof ipapi.latitude === "number" ? ipapi.latitude : undefined,
       lon: typeof ipapi.longitude === "number" ? ipapi.longitude : undefined,
-    });
+    };
   }
+  throw new Error("ipapi.co failed");
+}
 
-  // Attempt 2: ipwho.is (Free, fast HTTPS fallback with rich geo + ISP + coords)
-  const ipwho = await fetchJsonWithTimeout("https://ipwho.is/", 3000);
+async function queryIpWhoIs(): Promise<VisitorInfo> {
+  const ipwho = await fetchJsonWithTimeout("https://ipwho.is/", 2200);
   if (ipwho && ipwho.success !== false && ipwho.ip) {
     const loc =
       [ipwho.city, ipwho.region, ipwho.country].filter(Boolean).join(", ") ||
       "Unknown Location";
-    return cacheVisitor({
+    return {
       ip: ipwho.ip,
       location: loc,
       city: ipwho.city || undefined,
@@ -266,18 +277,20 @@ export async function getVisitorInfo(): Promise<VisitorInfo> {
       timezone: ipwho.timezone?.id || undefined,
       lat: typeof ipwho.latitude === "number" ? ipwho.latitude : undefined,
       lon: typeof ipwho.longitude === "number" ? ipwho.longitude : undefined,
-    });
+    };
   }
+  throw new Error("ipwho.is failed");
+}
 
-  // Attempt 3: geojs.io (Free reliable HTTPS fallback with City, Region, Country, Org, Coords)
-  const geojs = await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/geo.json", 3000);
+async function queryGeoJs(): Promise<VisitorInfo> {
+  const geojs = await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/geo.json", 2200);
   if (geojs && geojs.ip) {
     const loc =
       [geojs.city, geojs.region, geojs.country].filter(Boolean).join(", ") ||
       "Unknown Location";
     const latNum = geojs.latitude ? Number(geojs.latitude) : undefined;
     const lonNum = geojs.longitude ? Number(geojs.longitude) : undefined;
-    return cacheVisitor({
+    return {
       ip: geojs.ip,
       location: loc,
       city: geojs.city || undefined,
@@ -287,35 +300,77 @@ export async function getVisitorInfo(): Promise<VisitorInfo> {
       timezone: geojs.timezone || undefined,
       lat: latNum && !Number.isNaN(latNum) ? latNum : undefined,
       lon: lonNum && !Number.isNaN(lonNum) ? lonNum : undefined,
-    });
+    };
   }
+  throw new Error("geojs.io failed");
+}
 
-  // Attempt 4: ipify.org (IP-only fallback)
-  const ipify = await fetchJsonWithTimeout("https://api.ipify.org?format=json", 2200);
-  if (ipify && ipify.ip) {
-    return cacheVisitor({
-      ip: ipify.ip,
-      location: "Location unavailable",
+function firstResolved<T>(promises: Promise<T>[]): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let rejectedCount = 0;
+    promises.forEach((p) => {
+      p.then(resolve).catch(() => {
+        rejectedCount += 1;
+        if (rejectedCount === promises.length) {
+          reject(new Error("All geo providers failed"));
+        }
+      });
     });
-  }
+  });
+}
 
-  // Fallback: Local client fingerprint
-  let fallbackId = "127.0.0.1 (Local)";
-  try {
-    let localId = localStorage.getItem("portfolio_visitor_fingerprint");
-    if (!localId) {
-      localId = "Client_" + Math.random().toString(36).substring(2, 8).toUpperCase();
-      localStorage.setItem("portfolio_visitor_fingerprint", localId);
+export async function getVisitorInfo(): Promise<VisitorInfo> {
+  const cached = readCachedVisitor();
+  if (cached) return cached;
+
+  if (inFlightGeoPromise) return inFlightGeoPromise;
+
+  inFlightGeoPromise = (async () => {
+    // Race all 3 free Geo-IP providers in parallel -> resolves on the fastest valid response (~200-500ms)
+    try {
+      const fastest = await firstResolved([
+        queryIpApiCo(),
+        queryIpWhoIs(),
+        queryGeoJs(),
+      ]);
+      return writeCachedVisitor(fastest);
+    } catch {
+      // Fall through to IP-only fallback
     }
-    fallbackId = localId;
-  } catch {
-    // ignore
-  }
 
-  const fallback: VisitorInfo = {
-    ip: fallbackId,
-    location: "Local Device / Network",
-  };
-  cachedVisitorInfo = fallback;
-  return fallback;
+    // Attempt 4: ipify.org (IP-only fallback)
+    const ipify = await fetchJsonWithTimeout("https://api.ipify.org?format=json", 1800);
+    if (ipify && ipify.ip) {
+      return writeCachedVisitor({
+        ip: ipify.ip,
+        location: "Location unavailable",
+      });
+    }
+
+    // Fallback: Local client fingerprint
+    let fallbackId = "127.0.0.1 (Local)";
+    try {
+      let localId = localStorage.getItem("portfolio_visitor_fingerprint");
+      if (!localId) {
+        localId = "Client_" + Math.random().toString(36).substring(2, 8).toUpperCase();
+        localStorage.setItem("portfolio_visitor_fingerprint", localId);
+      }
+      fallbackId = localId;
+    } catch {
+      // ignore
+    }
+
+    const fallback: VisitorInfo = {
+      ip: fallbackId,
+      location: "Local Device / Network",
+    };
+    cachedVisitorInfo = fallback;
+    return fallback;
+  })();
+
+  try {
+    return await inFlightGeoPromise;
+  } finally {
+    inFlightGeoPromise = null;
+  }
 }
