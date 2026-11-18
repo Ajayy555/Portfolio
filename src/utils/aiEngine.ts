@@ -35,6 +35,95 @@ export function queryKnowledgeEngine(rawQuery: string): AIResponse {
 
   // High-priority direct intent matching based on verified resume facts:
 
+  // 0. Contact Details, Phone, Email, WhatsApp, LinkedIn, GitHub
+  const isContactFeatureQuery =
+    query.includes("contact sync") ||
+    query.includes("google contacts") ||
+    query.includes("email drip") ||
+    query.includes("email campaign") ||
+    query.includes("phone forwarding") ||
+    query.includes("phone number assignment");
+
+  if (
+    !isContactFeatureQuery &&
+    (query.includes("contact") ||
+      query.includes("phone") ||
+      query.includes("mobile") ||
+      query.includes("number") ||
+      query.includes("whatsapp") ||
+      query.includes("email") ||
+      query.includes("gmail") ||
+      query.includes("linkedin") ||
+      query.includes("github") ||
+      query.includes("reach") ||
+      query.includes("connect with") ||
+      query.includes("sampark"))
+  ) {
+    const chunk = KNOWLEDGE_BASE.find((c) => c.id === "contact-details")!;
+    return {
+      spokenText: chunk.spokenAnswer,
+      chatText: chunk.detailedText,
+      matchedTopic: chunk.topic,
+      confidence: 0.99,
+    };
+  }
+
+  // 0B. Resume / CV Download & Full Snapshot
+  if (
+    query.includes("resume") ||
+    query.includes("cv") ||
+    query.includes("biodata") ||
+    query.includes("download pdf")
+  ) {
+    const chunk = KNOWLEDGE_BASE.find((c) => c.id === "resume-snapshot")!;
+    return {
+      spokenText: chunk.spokenAnswer,
+      chatText: chunk.detailedText,
+      matchedTopic: chunk.topic,
+      confidence: 0.99,
+    };
+  }
+
+  // 0C. Web Paint Technology Industrial Training
+  if (
+    query.includes("web paint") ||
+    query.includes("webpaint") ||
+    query.includes("industrial training") ||
+    query.includes("training")
+  ) {
+    const chunk = KNOWLEDGE_BASE.find((c) => c.id === "web-paint-training")!;
+    return {
+      spokenText: chunk.spokenAnswer,
+      chatText: chunk.detailedText,
+      matchedTopic: chunk.topic,
+      confidence: 0.99,
+    };
+  }
+
+  // 0D. Voice-AI Stack, Payments & Third-Party Integrations (ElevenLabs, Groq, Stripe, Cloudinary, etc.)
+  if (
+    query.includes("elevenlabs") ||
+    query.includes("groq") ||
+    query.includes("llama") ||
+    query.includes("stripe") ||
+    query.includes("cloudinary") ||
+    query.includes("integration") ||
+    query.includes("third party") ||
+    query.includes("third-party") ||
+    query.includes("claude code") ||
+    query.includes("redux toolkit") ||
+    query.includes("recharts") ||
+    query.includes("fullcalendar")
+  ) {
+    const chunk = KNOWLEDGE_BASE.find((c) => c.id === "voice-ai-integrations")!;
+    return {
+      spokenText: chunk.spokenAnswer,
+      chatText: chunk.detailedText,
+      matchedTopic: chunk.topic,
+      confidence: 0.98,
+    };
+  }
+
   // 1. Inbound Calls & Telephony Webhooks (Telnyx/Twilio)
   if (
     query.includes("inbound") ||
@@ -178,13 +267,11 @@ export function queryKnowledgeEngine(rawQuery: string): AIResponse {
     query.includes("ctc") ||
     query.includes("package") ||
     query.includes("compensation") ||
-    query.includes("pay") ||
+    query.includes("remuneration") ||
     query.includes("kitna") ||
     query.includes("kitni") ||
-    query.includes("18") ||
-    query.includes("26") ||
-    query.includes("28") ||
-    query.includes("cost")
+    /\b(18k|26k|28k|lpa)\b/.test(query) ||
+    (/\bpay\b/.test(query) && !query.includes("payment") && !query.includes("stripe"))
   ) {
     const chunk = KNOWLEDGE_BASE.find((c) => c.id === "salary-compensation")!;
     return {
@@ -351,6 +438,55 @@ export function queryKnowledgeEngine(rawQuery: string): AIResponse {
     };
   }
 
+  // 19. All Key Projects Overview
+  if (
+    query.includes("project") ||
+    query.includes("built") ||
+    query.includes("work done") ||
+    query.includes("portfolio")
+  ) {
+    const chunk = KNOWLEDGE_BASE.find((c) => c.id === "all-projects-overview")!;
+    return {
+      spokenText: chunk.spokenAnswer,
+      chatText: chunk.detailedText,
+      matchedTopic: chunk.topic,
+      confidence: 0.95,
+    };
+  }
+
+  // 20. Profile Introduction / Who is Ajay
+  if (
+    query.includes("who is") ||
+    query.includes("about ajay") ||
+    query.includes("introduce") ||
+    query.includes("summary") ||
+    query.includes("profile")
+  ) {
+    const chunk = KNOWLEDGE_BASE.find((c) => c.id === "profile-summary")!;
+    return {
+      spokenText: chunk.spokenAnswer,
+      chatText: chunk.detailedText,
+      matchedTopic: chunk.topic,
+      confidence: 0.95,
+    };
+  }
+
+  // 21. Why Hire / Strengths
+  if (
+    query.includes("why hire") ||
+    query.includes("why ajay") ||
+    query.includes("strength") ||
+    query.includes("hire him")
+  ) {
+    const chunk = KNOWLEDGE_BASE.find((c) => c.id === "engineering-attitude-why-hire")!;
+    return {
+      spokenText: chunk.spokenAnswer,
+      chatText: chunk.detailedText,
+      matchedTopic: chunk.topic,
+      confidence: 0.95,
+    };
+  }
+
   // ---------------------------------------------------------
   // Multi-Vector TF-IDF Scoring Fallback over All 20 Chunks
   // ---------------------------------------------------------
@@ -396,16 +532,17 @@ export function queryKnowledgeEngine(rawQuery: string): AIResponse {
     };
   }
 
-  // Intelligent fallback grounded in Ajay's resume
+  // Intelligent fallback grounded in Ajay's full resume
   return {
     spokenText:
-      "Ajay is a MERN Stack Developer at DesignersX (1.5+ yrs exp). Ask me directly about Rexpt SaaS, inbound call handling, the VoIP dialer, Society Management, or his expected CTC (26-28k).",
-    chatText: `Ajay's verified production resume includes:
-• Flagship SaaS: Rexpt AI Receptionist (Inbound Telnyx webhooks, VoIP outbound dialer, Google My Business auto-fetch, 7-14 day drip campaigns, Socket.IO live notifications).
-• Other Systems: Society Management SaaS (route-level RBAC) & Foodeus (Madrid food delivery SQL optimization).
-• Performance Win: Eliminated CRM UI flickering & reduced re-renders by 35% with Zustand and IndexedDB.
-• Compensation: Last drawn ₹18,000/mo; Expected ₹26,000 – ₹28,000/mo (Immediate Joiner).
-• Education: Bachelor of Computer Applications (BCA) from Panjab University (69%).`,
+      "Ajay is a MERN Stack Developer with 1.5 plus years of experience at DesignersX. Ask me about his contact details, Rexpt AI SaaS, projects, tech stack, education, Web Paint training, or expected CTC.",
+    chatText: `Ajay's verified resume overview:
+• Contact: +91-8054226467 (Phone/WhatsApp) | ajaysood.dev235@gmail.com | Chandigarh, India
+• Experience: Junior MERN Stack Developer & Paid Intern at DesignersX Pvt Ltd, Mohali (1.5+ yrs) + MERN Training at Web Paint Technology, Mohali (Aug–Sep 2024).
+• Key Projects: Rexpt Voice-AI Receptionist SaaS (Telnyx/Twilio, ElevenLabs, Retell AI, Groq, Admin CRM Kanban, Partner Portal, VoIP Dialer, Socket.IO, Firebase FCM), Society Management SaaS (JWT/RBAC), and Fodeus Food Delivery backend (Madrid).
+• Performance Win: Eliminated CRM UI flickering & cut re-renders by 35% using Zustand + IndexedDB.
+• Compensation: Last drawn ₹18,000/mo | Expected ₹26,000 – ₹28,000/mo (Immediate Joiner).
+• Education: BCA — Panjab University (69%) | Class XII IT (81%) | Class X (CGPA 7.8).`,
     matchedTopic: "Resume Knowledge Base",
     confidence: 0.6,
   };
