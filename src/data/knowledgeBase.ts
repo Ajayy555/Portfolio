@@ -13,17 +13,122 @@ export const KNOWLEDGE_BASE: KnowledgeChunk[] = [
     id: "profile-summary",
     topic: "Professional Summary & Background",
     keywords: [
-      "who is ajay", "about ajay", "profile", "summary", "introduce", "intro", "bio", 
-      "background", "overview", "candidate", "developer", "experience"
+      "who is ajay", "about ajay", "profile", "summary", "introduce", "intro", "bio",
+      "background", "overview", "candidate", "developer", "tell me about ajay"
     ],
-    summary: "Ajay  is a MERN Stack Developer with 1.5+ years of hands-on production experience building commercial SaaS.",
-    detailedText: `Ajay  — MERN Stack Developer
-• Experience: 1.5+ years of hands-on production experience (1 year as Junior MERN Developer + 6-month paid internship at DesignersX).
-• Core Focus: Building production-grade SaaS platforms, AI voice receptionist systems, and high-performance React/Node.js web applications.
-• Location: Chandigarh / Mohali, India.
-• Key Specializations: Role-Based Access Control (RBAC), JWT authentication, RESTful API architecture, real-time bi-directional events (Socket.IO), telephony APIs (Telnyx, Twilio), and Zustand client-side caching.
-• Immediate Joiner: 0-day notice period. Open to Remote worldwide or on-site relocation.`,
-    spokenAnswer: "Ajay  is a Chandigarh-based MERN Stack Developer with 1.5+ years of production experience at DesignersX, building AI receptionist platforms, multi-tenant CRMs, and real-time React/Node apps.",
+    summary: "Ajay is a MERN Stack Developer with 1.5+ years of hands-on production experience building commercial SaaS.",
+    detailedText: `Ajay — MERN Stack Developer
+• Experience: 1.5+ years of hands-on production experience (1 year as Junior MERN Stack Developer + 6-month paid internship at DesignersX Pvt Ltd, Mohali) plus formal MERN Stack Training at Web Paint Technology, Mohali.
+• Core Focus: Building production-grade SaaS products — customer-facing React/Next.js apps, admin dashboards, CRM systems, customer onboarding flows, and Node.js/Express backend APIs.
+• Key Specializations: Role-Based Access Control (RBAC), JWT authentication, REST API design, real-time features with Socket.IO, third-party integrations (Telnyx, Twilio, Firebase, Google APIs, ElevenLabs, Retell AI, Groq, Stripe, Cloudinary), and Zustand client-side state/caching.
+• Location: Chandigarh, India | Immediate Joiner (0-day notice).`,
+    spokenAnswer: "Ajay is a Chandigarh-based MERN Stack Developer with 1.5 plus years of production experience at DesignersX, building AI voice receptionist SaaS platforms, multi-tenant CRMs, and real-time React and Node applications.",
+  },
+
+  // 1B. Contact Details, Phone, Email, WhatsApp, LinkedIn & GitHub
+  {
+    id: "contact-details",
+    topic: "Contact Details & Social Links",
+    keywords: [
+      "contact", "contact detail", "contact details", "phone", "mobile", "number",
+      "phone number", "mobile number", "whatsapp", "email", "mail", "gmail",
+      "linkedin", "github", "reach", "call him", "connect", "portfolio link",
+      "address", "where to contact", "how to contact", "sampark"
+    ],
+    summary: "Phone/WhatsApp: +91-8054226467 | Email: ajaysood.dev235@gmail.com | LinkedIn & GitHub available.",
+    detailedText: `Ajay — Verified Contact Details:
+• Phone / WhatsApp: +91-8054226467 (https://wa.me/918054226467)
+• Email: ajaysood.dev235@gmail.com
+• LinkedIn: https://linkedin.com/in/ajay-sood-7b4637308
+• GitHub: https://github.com/Ajayy555
+• Portfolio: https://portfolio-ajays.vercel.app
+• Base Location: Chandigarh, India
+• Resume PDF: Click "Download Resume" in the header or contact section to download Ajay_Resume_2026.pdf.
+• Quick Inquiry: You can also send a direct message using the Contact Form at the bottom of this page!`,
+    spokenAnswer: "You can reach Ajay on phone or WhatsApp at plus 9 1, 8 0 5 4 2 2 6 4 6 7, or email him at ajaysood dot dev 2 3 5 at gmail dot com. His LinkedIn and GitHub links are also available right here on the portfolio.",
+  },
+
+  // 1C. Complete Key Projects Overview (All Resume Projects)
+  {
+    id: "all-projects-overview",
+    topic: "Key Projects Portfolio Overview",
+    keywords: [
+      "projects", "key projects", "all projects", "what has he built", "portfolio projects",
+      "work done", "built", "apps", "applications", "products", "saas products"
+    ],
+    summary: "Built Rexpt Voice-AI Receptionist SaaS (Onboarding, Admin CRM, Partner Portal, Telephony), Society Management System, and Fodeus Food Delivery backend.",
+    detailedText: `Ajay's Key Production Projects (From Resume):
+1. Rexpt — Voice-AI Receptionist SaaS Platform (Node.js, Express, React, Next.js, MySQL, Socket.IO, Zustand, Telnyx, Twilio, Firebase):
+   • Business Onboarding: Auto-fetched Google My Business details & Google Sign-In with contact sync.
+   • Inbound Call-Handling: Telnyx & Twilio webhook pipeline verifying active plan minutes, merging with AI voice agents (ElevenLabs, Retell AI, Groq Llama), and deducting billable minutes on call end.
+   • Real-time Alerts & State: Socket.IO in-app notifications, Firebase FCM push alerts, and encrypted Zustand + IndexedDB state persistence cutting redundant API calls.
+   • Admin Dashboard & CRM: Drag-and-drop Kanban lead board, referral tracking, full user/agent CRUD, and live Socket.IO support ticket system.
+   • Partner Portal: Temporary 2-hour AI demo agents, automated 7–14 day email drip campaign with server-linked open/view tracking & auto-cleanup, and login-gated international outbound VoIP dialer (Twilio/Telnyx).
+
+2. Society Management System (Node.js, Express, MySQL, JWT, RBAC, React):
+   • Built secure backend modules with JWT authentication, middleware route protection, fine-grained RBAC, MySQL schema design, and reusable React admin screens.
+
+3. Fodeus — Food Delivery App (Madrid-based client) (MySQL, Node.js, REST APIs):
+   • Worked on the backend fixing menu & category loading issues and optimizing API response reliability.`,
+    spokenAnswer: "Ajay's key projects include Rexpt, a full Voice-AI Receptionist SaaS platform with an Admin CRM, Partner Portal, and Telnyx call-handling engine; a Society Management SaaS with role-based access control; and backend optimization for Fodeus, a Madrid-based food delivery app.",
+  },
+
+  // 1D. Third-Party Integrations, Voice-AI Stack & Developer Tools
+  {
+    id: "voice-ai-integrations",
+    topic: "Voice-AI Stack, Integrations & Developer Tools",
+    keywords: [
+      "elevenlabs", "retell", "retell ai", "groq", "llama", "stripe", "cloudinary",
+      "integrations", "third party", "third-party", "voice ai", "voice-ai", "payment",
+      "google maps", "google calendar", "google oauth", "postman", "claude code",
+      "redux toolkit", "recharts", "fullcalendar", "ai tools", "support ticket"
+    ],
+    summary: "Integrated Telnyx, Twilio, ElevenLabs, Retell AI, Groq (Llama), Stripe, Cloudinary, Google APIs, Firebase FCM, Recharts, FullCalendar & Redux Toolkit.",
+    detailedText: `Ajay's Production Integrations & Tooling (From Resume):
+• Voice-AI & Telephony: Telnyx, Twilio, ElevenLabs (voice synthesis), Retell AI (conversational voice agents), Groq-hosted Llama models.
+• Payments, Media & Cloud: Stripe payments, Cloudinary media management, Firebase Cloud Messaging (FCM).
+• Google Ecosystem: Google Maps, Google Calendar, Google OAuth (Passport), Google Contacts, Google My Business auto-fetch.
+• UI & State Libraries: Material UI, Tailwind CSS, React Router, Zustand, Context API, Redux Toolkit, Recharts, FullCalendar.
+• Tools & AI-Assisted Workflow: Git, GitHub, Postman, VS Code, Claude Code, Antigravity IDE, Codex, npm/yarn.`,
+    spokenAnswer: "Ajay has hands-on production integration experience with Telnyx, Twilio, ElevenLabs, Retell AI, Groq Llama models, Stripe, Cloudinary, Firebase Cloud Messaging, and Google Maps, Calendar, and OAuth APIs.",
+  },
+
+  // 1E. Web Paint Technology Industrial Training
+  {
+    id: "web-paint-training",
+    topic: "MERN Stack Industrial Training — Web Paint Technology",
+    keywords: [
+      "web paint", "webpaint", "web paint technology", "industrial training", "training",
+      "mern training", "august 2024", "september 2024"
+    ],
+    summary: "Completed formal MERN Stack Industrial Training at Web Paint Technology, Mohali (Aug 2024 – Sep 2024).",
+    detailedText: `MERN Stack Industrial Training — Web Paint Technology, Mohali:
+• Duration: Aug 2024 – Sep 2024.
+• Focus: Completed formal MERN stack training covering MongoDB, Express.js, React.js, and Node.js.
+• Outcomes: Built end-to-end CRUD applications, REST APIs, modern ES6+ JavaScript skills, and strong software engineering fundamentals that directly led to his paid internship and full-time role at DesignersX.`,
+    spokenAnswer: "From August to September 2024, Ajay completed formal MERN stack industrial training at Web Paint Technology in Mohali, covering MongoDB, Express, React, and Node.js.",
+  },
+
+  // 1F. Resume Download & Complete Snapshot
+  {
+    id: "resume-snapshot",
+    topic: "Complete Resume Summary & PDF Download",
+    keywords: [
+      "resume", "cv", "download resume", "pdf", "biodata", "full resume", "curriculum vitae"
+    ],
+    summary: "Download Ajay_Resume_2026.pdf directly from the portfolio header/contact section. 1.5+ yrs MERN experience, BCA (69%), Immediate Joiner.",
+    detailedText: `Ajay — Full Resume Snapshot (Ajay_Resume_2026.pdf):
+• Role: MERN Stack Developer (1.5+ Years Production Experience)
+• Contact: +91-8054226467 | ajaysood.dev235@gmail.com | Chandigarh, India
+• Experience:
+  1. Junior MERN Stack Developer — DesignersX Pvt Ltd, Mohali (Apr 2025 – May 2026)
+  2. MERN Stack Developer Intern (Paid) — DesignersX Pvt Ltd, Mohali (Oct 2024 – Mar 2025)
+  3. MERN Stack Training — Web Paint Technology, Mohali (Aug 2024 – Sep 2024)
+• Key Projects: Rexpt Voice-AI Receptionist SaaS (Onboarding, Admin CRM, Partner Portal, Telephony), Society Management System (JWT/RBAC), Fodeus Food Delivery App (Madrid).
+• Education: BCA from Panjab University (69%) | Class XII IT (81%) | Class X (CGPA 7.8).
+• Availability: Immediate Joiner | Expected CTC: ₹26,000 – ₹28,000/month.
+• Download PDF: Click the "Resume" / "Download Resume" button on this portfolio page.`,
+    spokenAnswer: "You can download Ajay's full PDF resume right from the Download Resume button on this page. He has 1.5 plus years of MERN stack experience at DesignersX, a BCA degree from Panjab University, and is available to join immediately.",
   },
 
   // 2. Compensation, Last CTC & Expected Salary
@@ -347,7 +452,7 @@ export const KNOWLEDGE_BASE: KnowledgeChunk[] = [
       "notice", "notice period", "join", "joining", "availability", "available", 
       "immediate", "relocate", "relocation", "remote", "onsite"
     ],
-    summary: "Immediate Joiner (0 days notice). Open to Remote worldwide or relocation to Mohali, Chandigarh, NCR, or Bangalore.",
+    summary: "Immediate Joiner (0 days notice). Open to Remote worldwide or relocation to Mohali, Chandigarh, Panchkula.",
     detailedText: `Ajay's Availability & Work Preferences:
 • Notice Period: Immediate Joiner (0 days). Available to start on Day 1.
 • Remote Readiness: Fully equipped home office with high-speed internet, dedicated workstation, and experience collaborating asynchronously across time zones.
@@ -355,7 +460,7 @@ export const KNOWLEDGE_BASE: KnowledgeChunk[] = [
   - Chandigarh / Mohali / Panchkula (Current Base)
   - Noida / Gurgaon / Delhi NCR
   - Bengaluru / Pune / Hyderabad.`,
-    spokenAnswer: "Ajay is an immediate joiner with zero notice period. He is available for remote roles globally or relocation to Mohali, NCR, or Bangalore.",
+    spokenAnswer: "Ajay is an immediate joiner with zero notice period. He is available for remote roles globally or relocation to Mohali, panchkula.",
   },
 
   // 20. Problem Solving, Engineering Attitude & Why Hire
